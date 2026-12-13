@@ -1,0 +1,330 @@
+{
+  "schemaVersion": 1,
+  "siteId": "next",
+  "revision": 1,
+  "languages": ["en", "de"],
+  "defaultLanguage": "en",
+  "categories": ["analytics", "media"],
+  "services": [
+    {
+      "id": "google-analytics-4",
+      "name": "Google Analytics 4",
+      "provider": {
+        "name": "Google Ireland Limited",
+        "privacyPolicyUrl": "https://policies.google.com/privacy"
+      },
+      "category": "analytics",
+      "requiresConsent": true,
+      "block": {
+        "action": "queue",
+        "resources": [
+          {
+            "pattern": "https://www.googletagmanager.com/gtag/js*"
+          }
+        ],
+        "functions": [
+          {
+            "name": "gtag"
+          }
+        ],
+        "cookies": [
+          {
+            "pattern": "_ga",
+            "action": "drop"
+          },
+          {
+            "pattern": "_ga_*",
+            "action": "drop"
+          }
+        ],
+        "storageKeys": [],
+        "network": [
+          {
+            "pattern": "https://*.google-analytics.com/*",
+            "action": "drop"
+          }
+        ]
+      },
+      "cleanup": {
+        "cookies": ["_ga", "_ga_*"],
+        "storageKeys": []
+      },
+      "consentMode": ["analytics_storage"],
+      "disclosure": {
+        "de": {
+          "purpose": "Reichweitenmessung: Erfasst, wie Besucher die Website nutzen (Seitenaufrufe, Ereignisse, Sitzungen), und erstellt daraus Nutzungsstatistiken für den Betreiber.",
+          "dataProcessed": "Pseudonyme Kennungen in Cookies der eigenen Domain (_ga, _ga_<Container-ID>), Geräte- und Browserdaten sowie Aktivitäten auf der Website. Google Analytics protokolliert und speichert keine IP-Adressen.",
+          "retention": "Die Cookies laufen standardmäßig nach 2 Jahren ab. Der Betreiber legt fest, wie lange Google Analytics nutzer- und ereignisbezogene Daten speichert (2 oder 14 Monate).",
+          "thirdCountryTransfer": "Google verarbeitet Daten auf Servern weltweit, auch außerhalb des EWR. Google gibt an, den EU-U.S. Data Privacy Framework einzuhalten."
+        },
+        "en": {
+          "purpose": "Audience measurement: records how visitors use the website (page views, events, sessions) and produces usage statistics for the operator.",
+          "dataProcessed": "Pseudonymous identifiers in first-party cookies (_ga, _ga_<container-id>), device and browser data, and on-site activity. Google Analytics does not log or store IP addresses.",
+          "retention": "Cookies expire after 2 years by default. The operator sets how long Google Analytics keeps user-level and event-level data (2 or 14 months).",
+          "thirdCountryTransfer": "Google processes data on servers worldwide, including outside the EEA. Google states that it complies with the EU-U.S. Data Privacy Framework."
+        }
+      },
+      "facts": {
+        "profiling": "unknown",
+        "outsideEea": "yes"
+      }
+    },
+    {
+      "id": "google-maps",
+      "name": "Google Maps",
+      "provider": {
+        "name": "Google Ireland Limited",
+        "privacyPolicyUrl": "https://policies.google.com/privacy"
+      },
+      "category": "media",
+      "requiresConsent": true,
+      "block": {
+        "action": "queue",
+        "resources": [
+          {
+            "pattern": "https://maps.googleapis.com/maps/api/js*"
+          },
+          {
+            "pattern": "https://www.google.com/maps/embed/v1/*"
+          },
+          {
+            "pattern": "https://www.google.com/maps/embed?*"
+          }
+        ],
+        "functions": [],
+        "cookies": [],
+        "storageKeys": [],
+        "network": [
+          {
+            "pattern": "https://maps.googleapis.com/*"
+          },
+          {
+            "pattern": "https://mapsresources-pa.googleapis.com/*"
+          }
+        ]
+      },
+      "cleanup": {
+        "cookies": [],
+        "storageKeys": []
+      },
+      "embed": {
+        "iframeUrls": [
+          "https://www.google.com/maps/embed/v1/*",
+          "https://www.google.com/maps/embed?*"
+        ],
+        "aspectRatio": "4:3"
+      },
+      "disclosure": {
+        "de": {
+          "purpose": "Anzeige interaktiver Karten und Street-View-Ansichten von Google Maps, entweder als eingebetteter iframe (Maps Embed API) oder über die Maps JavaScript API.",
+          "dataProcessed": "Beim Laden der Karte verbindet sich der Browser mit Servern von Google (u. a. maps.googleapis.com, maps.gstatic.com, Kachel-Server) und übermittelt mindestens die IP-Adresse, Browserdaten und die einbindende Seite (Referer). Welche Cookies oder Speicher-Einträge Google dabei setzt, weist Google in der Entwicklerdokumentation nicht aus.",
+          "retention": "unknown",
+          "thirdCountryTransfer": "Google verarbeitet Daten auf Servern weltweit, auch außerhalb des EWR. Google gibt an, den EU-U.S. Data Privacy Framework einzuhalten."
+        },
+        "en": {
+          "purpose": "Displaying interactive maps and Street View panoramas from Google Maps, either as an embedded iframe (Maps Embed API) or through the Maps JavaScript API.",
+          "dataProcessed": "When the map loads, the browser connects to Google servers (including maps.googleapis.com, maps.gstatic.com and tile servers) and transmits at least the IP address, browser data and the embedding page (Referer). Google's developer documentation does not list which cookies or storage entries Google sets.",
+          "retention": "unknown",
+          "thirdCountryTransfer": "Google processes data on servers worldwide, including outside the EEA. Google states that it complies with the EU-U.S. Data Privacy Framework."
+        }
+      },
+      "facts": {
+        "profiling": "unknown",
+        "outsideEea": "yes"
+      }
+    },
+    {
+      "id": "google-tag-manager",
+      "name": "Google Tag Manager",
+      "provider": {
+        "name": "Google Ireland Limited",
+        "privacyPolicyUrl": "https://policies.google.com/privacy"
+      },
+      "category": "analytics",
+      "requiresConsent": true,
+      "block": {
+        "action": "queue",
+        "resources": [
+          {
+            "pattern": "https://www.googletagmanager.com/gtm.js*"
+          },
+          {
+            "pattern": "https://www.googletagmanager.com/ns.html*"
+          }
+        ],
+        "functions": [
+          {
+            "name": "dataLayer.push"
+          }
+        ],
+        "cookies": [],
+        "storageKeys": [],
+        "network": []
+      },
+      "cleanup": {
+        "cookies": [],
+        "storageKeys": []
+      },
+      "consentMode": [
+        "ad_storage",
+        "analytics_storage",
+        "ad_user_data",
+        "ad_personalization"
+      ],
+      "disclosure": {
+        "de": {
+          "purpose": "Tag-Verwaltung: Der Google Tag Manager lädt und steuert weitere Dienste (Tags) auf der Website, zum Beispiel Analyse- oder Werbedienste. Welche Dienste das sind, legt der Betreiber im Container fest und muss sie zusätzlich aufführen.",
+          "dataProcessed": "Beim Laden des Containers übermittelt der Browser mindestens IP-Adresse und Browserdaten an Google. Der Tag Manager selbst erfasst nach Angaben von Google keine Kennungen und keine besuchten Seiten, sondern nur aggregierte Diagnosedaten zum Auslösen von Tags. Die geladenen Tags können je nach Konfiguration eigene Cookies setzen und weitere Daten verarbeiten.",
+          "retention": "Standard-HTTP-Server-Protokolle von Google werden innerhalb von 14 Tagen gelöscht. Für die über den Tag Manager geladenen Dienste gelten deren eigene Fristen.",
+          "thirdCountryTransfer": "Google verarbeitet Daten auf Servern weltweit, auch außerhalb des EWR. Google gibt an, den EU-U.S. Data Privacy Framework einzuhalten. Für geladene Drittdienste gelten deren eigene Angaben."
+        },
+        "en": {
+          "purpose": "Tag management: Google Tag Manager loads and controls other services (tags) on the website, for example analytics or advertising services. The operator decides which ones the container contains and must list them in addition.",
+          "dataProcessed": "When the container loads, the browser sends at least the IP address and browser data to Google. According to Google, Tag Manager itself does not collect identifiers or visited pages, only aggregated diagnostics about tag firing. The tags it loads may set their own cookies and process further data, depending on configuration.",
+          "retention": "Google deletes standard HTTP server logs within 14 days. Services loaded through Tag Manager follow their own retention periods.",
+          "thirdCountryTransfer": "Google processes data on servers worldwide, including outside the EEA. Google states that it complies with the EU-U.S. Data Privacy Framework. Third-party services loaded through the container follow their own terms."
+        }
+      },
+      "facts": {
+        "profiling": "unknown",
+        "outsideEea": "yes"
+      }
+    },
+    {
+      "id": "first-party-tracker",
+      "name": "First-party tracker",
+      "provider": {
+        "name": "Test site operator",
+        "privacyPolicyUrl": "https://example.com/placeholder-privacy-policy"
+      },
+      "category": "analytics",
+      "requiresConsent": true,
+      "block": {
+        "action": "queue",
+        "resources": [],
+        "functions": [],
+        "cookies": [],
+        "storageKeys": [
+          {
+            "pattern": "fp_tracking_id"
+          }
+        ],
+        "network": []
+      },
+      "cleanup": {
+        "cookies": [],
+        "storageKeys": ["fp_tracking_id"]
+      },
+      "disclosure": {
+        "de": {
+          "purpose": "Test fixture: eigener Besucher-Tracker der Test-Website.",
+          "dataProcessed": "Test fixture: a random visitor identifier.",
+          "retention": "unknown",
+          "thirdCountryTransfer": "unknown"
+        },
+        "en": {
+          "purpose": "Test fixture: the test site's own visitor tracker.",
+          "dataProcessed": "Test fixture: a random visitor identifier.",
+          "retention": "unknown",
+          "thirdCountryTransfer": "unknown"
+        }
+      },
+      "facts": {
+        "profiling": "unknown",
+        "outsideEea": "unknown"
+      }
+    }
+  ],
+  "texts": {
+    "de": {
+      "title": "Wir respektieren Ihre Privatsphäre",
+      "acceptAll": "Alle akzeptieren",
+      "rejectAll": "Alle ablehnen",
+      "settings": "Einstellungen",
+      "save": "Auswahl speichern",
+      "close": "Schließen",
+      "categories": {
+        "necessary": {
+          "label": "Notwendig",
+          "description": "Erforderlich, damit die Website funktioniert. Immer aktiv."
+        },
+        "analytics": {
+          "label": "Statistik",
+          "description": "Hilft uns zu verstehen, wie die Website genutzt wird."
+        },
+        "media": {
+          "label": "Externe Medien",
+          "description": "Lädt Inhalte von Drittanbietern, zum Beispiel Videos."
+        }
+      },
+      "privacyPolicyUrl": "http://next.test:4104/privacy-policy",
+      "imprintUrl": "http://next.test:4104/imprint"
+    },
+    "en": {
+      "title": "We respect your privacy",
+      "acceptAll": "Accept all",
+      "rejectAll": "Reject all",
+      "settings": "Settings",
+      "save": "Save selection",
+      "close": "Close",
+      "categories": {
+        "necessary": {
+          "label": "Necessary",
+          "description": "Required for the website to work. Always on."
+        },
+        "analytics": {
+          "label": "Analytics",
+          "description": "Helps us understand how the website is used."
+        },
+        "media": {
+          "label": "External media",
+          "description": "Loads third-party content such as videos."
+        }
+      },
+      "privacyPolicyUrl": "http://next.test:4104/privacy-policy",
+      "imprintUrl": "http://next.test:4104/imprint"
+    }
+  },
+  "ui": {
+    "layout": "box",
+    "position": "bottom-right",
+    "theme": {
+      "primaryColor": "#0000ee",
+      "backgroundColor": "#ffffff",
+      "textColor": "#000000",
+      "fontFamily": "Times",
+      "borderRadius": "8px"
+    },
+    "firstLayer": {
+      "showReject": true,
+      "equalWeight": true
+    },
+    "floatingButton": true
+  },
+  "storage": {
+    "cookieName": "okc_consent",
+    "lifetimeDays": 365
+  },
+  "consentMode": {
+    "enabled": true,
+    "defaults": {
+      "ad_storage": "denied",
+      "analytics_storage": "denied",
+      "ad_user_data": "denied",
+      "ad_personalization": "denied",
+      "functionality_storage": "granted",
+      "personalization_storage": "denied",
+      "security_storage": "granted"
+    },
+    "waitForUpdate": 500,
+    "mapping": {
+      "functional": ["personalization_storage"],
+      "analytics": ["analytics_storage"],
+      "marketing": ["ad_storage", "ad_user_data", "ad_personalization"],
+      "media": []
+    }
+  },
+  "records": {
+    "enabled": false
+  }
+}

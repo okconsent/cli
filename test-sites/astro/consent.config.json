@@ -1,0 +1,265 @@
+{
+  "schemaVersion": 1,
+  "siteId": "astro",
+  "revision": 1,
+  "languages": ["en", "de"],
+  "defaultLanguage": "en",
+  "categories": ["functional", "analytics", "media"],
+  "services": [
+    {
+      "id": "google-fonts",
+      "name": "Google Fonts",
+      "provider": {
+        "name": "Google Ireland Limited",
+        "privacyPolicyUrl": "https://policies.google.com/privacy"
+      },
+      "category": "functional",
+      "requiresConsent": true,
+      "block": {
+        "action": "queue",
+        "resources": [
+          {
+            "pattern": "https://fonts.googleapis.com/css*"
+          },
+          {
+            "pattern": "https://fonts.gstatic.com/*"
+          }
+        ],
+        "functions": [],
+        "cookies": [],
+        "storageKeys": [],
+        "network": []
+      },
+      "cleanup": {
+        "cookies": [],
+        "storageKeys": []
+      },
+      "disclosure": {
+        "de": {
+          "purpose": "Darstellung der Website in Schriftarten von Google Fonts, die beim Aufruf von Google-Servern (fonts.googleapis.com, fonts.gstatic.com) geladen werden.",
+          "dataProcessed": "Der Browser sendet HTTP-Anfragen an die Google Fonts Web API. Diese enthalten die IP-Adresse, die angeforderte URL sowie HTTP-Header mit Browser, Betriebssystem und Referer (die Seite, auf der die Schrift angezeigt wird). Laut Google setzt oder protokolliert die Google Fonts Web API keine Cookies und Google nutzt die erhobenen Daten nicht für Nutzerprofile oder gezielte Werbung. Hinweis: Lädt der Betreiber die Schriften selbst auf den eigenen Server (Self-Hosting), erhält Google keine Daten über den Seitenbesuch. Das Landgericht München I hat 2022 entschieden, dass die Weitergabe der IP-Adresse an Google durch das Einbinden von Google Fonts ohne Einwilligung unzulässig sein kann.",
+          "retention": "unknown",
+          "thirdCountryTransfer": "Google verarbeitet Daten auf Servern weltweit, auch außerhalb des EWR. Google gibt an, den EU-U.S. Data Privacy Framework einzuhalten."
+        },
+        "en": {
+          "purpose": "Displaying the website in Google Fonts typefaces that are loaded from Google servers (fonts.googleapis.com, fonts.gstatic.com) when the page is opened.",
+          "dataProcessed": "The browser sends HTTP requests to the Google Fonts Web API. These include the IP address, the requested URL and HTTP headers with browser, operating system and Referer (the page on which the font is displayed). According to Google, the Google Fonts Web API does not set or log cookies, and Google does not use the data collected to build profiles or for targeted advertising. Note: if the operator hosts the fonts on its own server (self-hosting), Google receives no data about the page visit. In 2022 the Regional Court of Munich I (Landgericht München I) held that passing the IP address to Google by embedding Google Fonts without consent can be unlawful.",
+          "retention": "unknown",
+          "thirdCountryTransfer": "Google processes data on servers worldwide, including outside the EEA. Google states that it complies with the EU-U.S. Data Privacy Framework."
+        }
+      },
+      "facts": {
+        "profiling": "no",
+        "outsideEea": "yes"
+      }
+    },
+    {
+      "id": "plausible",
+      "name": "Plausible Analytics",
+      "provider": {
+        "name": "Plausible Insights OÜ",
+        "privacyPolicyUrl": "https://plausible.io/privacy"
+      },
+      "category": "analytics",
+      "requiresConsent": false,
+      "block": {
+        "action": "queue",
+        "resources": [
+          {
+            "pattern": "https://plausible.io/js/*"
+          }
+        ],
+        "functions": [
+          {
+            "name": "plausible"
+          }
+        ],
+        "cookies": [],
+        "storageKeys": [],
+        "network": [
+          {
+            "pattern": "https://plausible.io/api/event*",
+            "action": "drop"
+          },
+          {
+            "pattern": "*/api/event",
+            "action": "drop"
+          }
+        ]
+      },
+      "cleanup": {
+        "cookies": [],
+        "storageKeys": []
+      },
+      "disclosure": {
+        "de": {
+          "purpose": "Reichweitenmessung mit Plausible Analytics: Erfasst Seitenaufrufe und Ereignisse und erstellt daraus aggregierte Nutzungsstatistiken für den Betreiber. Rechtsgrundlage ist nach Einschätzung des Katalogs ein berechtigtes Interesse, weil Plausible keine Cookies und keinen lokalen Speicher nutzt und keine dauerhaften Besucherkennungen erzeugt.",
+          "dataProcessed": "Seiten-URL (ohne Query-Parameter, außer Kampagnenparameter), Referrer, Browser, Betriebssystem, Gerätetyp, Land, Region und Stadt sowie Verweildauer und Scroll-Tiefe. Aus IP-Adresse und User-Agent wird mit einem täglich wechselnden Salt eine Tageskennung berechnet; IP-Adressen und User-Agent-Zeichenfolgen werden nicht gespeichert. Es werden keine Cookies, kein Browser-Cache und kein lokaler Speicher verwendet.",
+          "retention": "Plausible speichert die Daten, solange das Konto des Betreibers aktiv ist, und löscht sie bei Kontolöschung. Eine feste Frist für Ereignisdaten nennt Plausible nicht. Der tägliche Salt wird alle 24 Stunden rotiert und gelöscht.",
+          "thirdCountryTransfer": "Plausible gibt an, Besucherdaten ausschließlich in der EU zu verarbeiten (Server von Hetzner in Deutschland, Datenbank-Hosting bei UpCloud in Finnland) und dass die Daten die EU nicht verlassen."
+        },
+        "en": {
+          "purpose": "Audience measurement with Plausible Analytics: records page views and events and produces aggregated usage statistics for the operator. The catalog assesses the legal basis as legitimate interest because Plausible uses no cookies or local storage and creates no persistent visitor identifiers.",
+          "dataProcessed": "Page URL (without query parameters except campaign parameters), referrer, browser, operating system, device type, country, region and city, plus engagement time and scroll depth. A daily identifier is computed from IP address and User-Agent with a salt that changes every day; IP addresses and User-Agent strings are not stored. No cookies, browser cache or local storage are used.",
+          "retention": "Plausible keeps the data while the operator's account is active and deletes it when the account is deleted. Plausible states no fixed period for event data. The daily salt is rotated and deleted every 24 hours.",
+          "thirdCountryTransfer": "Plausible states that visitor data is processed only in the EU (Hetzner servers in Germany, database hosting at UpCloud in Finland) and does not leave the EU."
+        }
+      },
+      "facts": {
+        "profiling": "no",
+        "outsideEea": "no"
+      }
+    },
+    {
+      "id": "vimeo",
+      "name": "Vimeo",
+      "provider": {
+        "name": "Vimeo.com, Inc.",
+        "privacyPolicyUrl": "https://vimeo.com/privacy"
+      },
+      "category": "media",
+      "requiresConsent": true,
+      "block": {
+        "action": "queue",
+        "resources": [
+          {
+            "pattern": "https://player.vimeo.com/api/player.js*"
+          },
+          {
+            "pattern": "https://player.vimeo.com/video/*"
+          }
+        ],
+        "functions": [],
+        "cookies": [],
+        "storageKeys": [],
+        "network": []
+      },
+      "cleanup": {
+        "cookies": ["vuid", "player_clearance"],
+        "storageKeys": []
+      },
+      "embed": {
+        "iframeUrls": ["https://player.vimeo.com/video/*"],
+        "aspectRatio": "16:9"
+      },
+      "disclosure": {
+        "de": {
+          "purpose": "Einbindung von Vimeo-Videos über den eingebetteten Vimeo-Player.",
+          "dataProcessed": "Beim Laden des Players verbindet sich der Browser mit Servern von Vimeo; Vimeo erfasst dabei automatisch u. a. IP-Adresse, ungefähren Standort, Browser- und Gerätedaten sowie die zuvor besuchte Seite. Der Player setzt Cookies, z. B. vuid (Kennung für Statistiken des Video-Eigentümers) und player (Player-Einstellungen wie Lautstärke und Qualität). Mit dem Player-Parameter dnt=1 sammelt der Player keine Sitzungs- und Analysedaten und setzt nur noch Cookies, die Vimeo für den sicheren Betrieb des Players als erforderlich bezeichnet (player_clearance, cf_clearance, _cf_bm, _cfuvid); bereits gespeicherte Vimeo-Cookies werden vom Browser weiterhin mitgesendet.",
+          "retention": "Cookie-Laufzeiten laut Vimeo: vuid 2 Jahre, player und flags 1 Jahr, player_clearance 7 Tage. Speicherdauer der Daten bei Vimeo: unbekannt.",
+          "thirdCountryTransfer": "Vimeo hat seinen Sitz in den USA und verarbeitet Daten dort und in weiteren Ländern. Vimeo gibt an, den EU-U.S. Data Privacy Framework einzuhalten, und nutzt wo erforderlich Standardvertragsklauseln."
+        },
+        "en": {
+          "purpose": "Embedding Vimeo videos through the embedded Vimeo player.",
+          "dataProcessed": "When the player loads, the browser connects to Vimeo servers; Vimeo automatically collects, among other things, the IP address, approximate location, browser and device data and the previously visited page. The player sets cookies, for example vuid (identifier for the video owner's statistics) and player (player preferences such as volume and quality). With the player parameter dnt=1 the player does not collect session data and analytics and sets only the cookies Vimeo considers essential for the secure operation of the player (player_clearance, cf_clearance, _cf_bm, _cfuvid); Vimeo cookies already stored are still sent by the browser.",
+          "retention": "Cookie lifetimes according to Vimeo: vuid 2 years, player and flags 1 year, player_clearance 7 days. Retention of the data at Vimeo: unknown.",
+          "thirdCountryTransfer": "Vimeo is based in the United States and processes data there and in other countries. Vimeo states that it complies with the EU-U.S. Data Privacy Framework and uses Standard Contractual Clauses where appropriate."
+        }
+      },
+      "facts": {
+        "profiling": "unknown",
+        "outsideEea": "yes"
+      }
+    }
+  ],
+  "texts": {
+    "de": {
+      "title": "Wir respektieren Ihre Privatsphäre",
+      "acceptAll": "Alle akzeptieren",
+      "rejectAll": "Alle ablehnen",
+      "settings": "Einstellungen",
+      "save": "Auswahl speichern",
+      "close": "Schließen",
+      "categories": {
+        "necessary": {
+          "label": "Notwendig",
+          "description": "Erforderlich, damit die Website funktioniert. Immer aktiv."
+        },
+        "functional": {
+          "label": "Funktional",
+          "description": "Ermöglicht zusätzliche Funktionen, zum Beispiel einen Chat oder den Schutz von Formularen vor Spam."
+        },
+        "analytics": {
+          "label": "Statistik",
+          "description": "Hilft uns zu verstehen, wie die Website genutzt wird."
+        },
+        "media": {
+          "label": "Externe Medien",
+          "description": "Lädt Inhalte von Drittanbietern, zum Beispiel Videos."
+        }
+      },
+      "privacyPolicyUrl": "http://astro.test:4106/privacy",
+      "imprintUrl": "http://astro.test:4106/imprint"
+    },
+    "en": {
+      "title": "We respect your privacy",
+      "acceptAll": "Accept all",
+      "rejectAll": "Reject all",
+      "settings": "Settings",
+      "save": "Save selection",
+      "close": "Close",
+      "categories": {
+        "necessary": {
+          "label": "Necessary",
+          "description": "Required for the website to work. Always on."
+        },
+        "functional": {
+          "label": "Functional",
+          "description": "Enables additional features, for example a chat or protecting forms from spam."
+        },
+        "analytics": {
+          "label": "Analytics",
+          "description": "Helps us understand how the website is used."
+        },
+        "media": {
+          "label": "External media",
+          "description": "Loads third-party content such as videos."
+        }
+      },
+      "privacyPolicyUrl": "http://astro.test:4106/privacy",
+      "imprintUrl": "http://astro.test:4106/imprint"
+    }
+  },
+  "ui": {
+    "layout": "box",
+    "position": "bottom-right",
+    "theme": {
+      "primaryColor": "#0000ee",
+      "backgroundColor": "#ffffff",
+      "textColor": "#000000",
+      "fontFamily": "Inter, system-ui, sans-serif",
+      "borderRadius": "8px"
+    },
+    "firstLayer": {
+      "showReject": true,
+      "equalWeight": true
+    },
+    "floatingButton": true
+  },
+  "storage": {
+    "cookieName": "okc_consent",
+    "lifetimeDays": 365
+  },
+  "consentMode": {
+    "enabled": false,
+    "defaults": {
+      "ad_storage": "denied",
+      "analytics_storage": "denied",
+      "ad_user_data": "denied",
+      "ad_personalization": "denied",
+      "functionality_storage": "granted",
+      "personalization_storage": "denied",
+      "security_storage": "granted"
+    },
+    "waitForUpdate": 500,
+    "mapping": {
+      "functional": ["personalization_storage"],
+      "analytics": ["analytics_storage"],
+      "marketing": ["ad_storage", "ad_user_data", "ad_personalization"],
+      "media": []
+    }
+  },
+  "records": {
+    "enabled": false
+  }
+}

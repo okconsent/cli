@@ -1,0 +1,721 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "provider": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "address": {
+          "type": "string",
+          "minLength": 1
+        },
+        "country": {
+          "anyOf": [
+            {
+              "type": "string",
+              "const": "unknown"
+            },
+            {
+              "type": "string",
+              "pattern": "^[A-Z]{2}$"
+            }
+          ]
+        },
+        "privacyPolicyUrl": {
+          "type": "string",
+          "maxLength": 2048,
+          "format": "uri"
+        },
+        "privacyPolicyUrls": {
+          "type": "object",
+          "properties": {
+            "de": {
+              "type": "string",
+              "maxLength": 2048,
+              "format": "uri"
+            },
+            "en": {
+              "type": "string",
+              "maxLength": 2048,
+              "format": "uri"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": ["name", "address", "country", "privacyPolicyUrl"],
+      "additionalProperties": false
+    },
+    "category": {
+      "type": "string",
+      "enum": ["necessary", "functional", "analytics", "marketing", "media"]
+    },
+    "legalBasisHint": {
+      "type": "string",
+      "enum": ["consent", "legitimate-interest", "necessary"]
+    },
+    "detect": {
+      "type": "object",
+      "properties": {
+        "hosts": {
+          "default": [],
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 253,
+            "pattern": "^(\\*\\.)?[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$"
+          }
+        },
+        "scriptUrls": {
+          "default": [],
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 2048,
+            "pattern": "^(https?:\\/\\/|\\*)\\S*$"
+          }
+        },
+        "cookies": {
+          "default": [],
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 256,
+            "pattern": "^[^\\s;,=]+$"
+          }
+        },
+        "storageKeys": {
+          "default": [],
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 256,
+            "pattern": "^[^\\s;,=]+$"
+          }
+        },
+        "globals": {
+          "default": [],
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 128,
+            "pattern": "^[A-Za-z_$][\\w$]*(\\.[A-Za-z_$][\\w$]*)*$"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "corroborated": {
+      "type": "object",
+      "properties": {
+        "hosts": {
+          "default": [],
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 253,
+            "pattern": "^(\\*\\.)?[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$"
+          }
+        },
+        "scriptUrls": {
+          "default": [],
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 2048,
+            "pattern": "^(https?:\\/\\/|\\*)\\S*$"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "implies": {
+      "minItems": 1,
+      "maxItems": 100,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+      }
+    },
+    "proposeWith": {
+      "minItems": 1,
+      "maxItems": 100,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+      }
+    },
+    "consentInterface": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["shopify", "wix"]
+        },
+        "purpose": {
+          "type": "string",
+          "enum": ["preferences", "analytics", "marketing"]
+        }
+      },
+      "required": ["type", "purpose"],
+      "additionalProperties": false
+    },
+    "namedOnly": {
+      "minItems": 1,
+      "maxItems": 100,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "block": {
+      "default": {
+        "action": "queue",
+        "resources": [],
+        "functions": [],
+        "cookies": [],
+        "storageKeys": [],
+        "network": []
+      },
+      "type": "object",
+      "properties": {
+        "action": {
+          "default": "queue",
+          "type": "string",
+          "enum": ["queue", "drop"]
+        },
+        "resources": {
+          "default": [],
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "pattern": {
+                "type": "string",
+                "maxLength": 2048,
+                "pattern": "^(https?:\\/\\/|\\*)\\S*$"
+              },
+              "action": {
+                "type": "string",
+                "enum": ["queue", "drop"]
+              }
+            },
+            "required": ["pattern"],
+            "additionalProperties": false
+          }
+        },
+        "functions": {
+          "default": [],
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 128,
+                "pattern": "^[A-Za-z_$][\\w$]*(\\.[A-Za-z_$][\\w$]*)*$"
+              },
+              "action": {
+                "type": "string",
+                "enum": ["queue", "drop"]
+              }
+            },
+            "required": ["name"],
+            "additionalProperties": false
+          }
+        },
+        "cookies": {
+          "default": [],
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "pattern": {
+                "type": "string",
+                "maxLength": 256,
+                "pattern": "^[^\\s;,=]+$"
+              },
+              "action": {
+                "type": "string",
+                "enum": ["queue", "drop"]
+              }
+            },
+            "required": ["pattern"],
+            "additionalProperties": false
+          }
+        },
+        "storageKeys": {
+          "default": [],
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "pattern": {
+                "type": "string",
+                "maxLength": 256,
+                "pattern": "^[^\\s;,=]+$"
+              },
+              "action": {
+                "type": "string",
+                "enum": ["queue", "drop"]
+              }
+            },
+            "required": ["pattern"],
+            "additionalProperties": false
+          }
+        },
+        "network": {
+          "default": [],
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "pattern": {
+                "type": "string",
+                "maxLength": 2048,
+                "pattern": "^(https?:\\/\\/|\\*)\\S*$"
+              },
+              "action": {
+                "type": "string",
+                "enum": ["queue", "drop"]
+              }
+            },
+            "required": ["pattern"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "cleanup": {
+      "default": {
+        "cookies": [],
+        "storageKeys": []
+      },
+      "type": "object",
+      "properties": {
+        "cookies": {
+          "default": [],
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 256,
+            "pattern": "^[^\\s;,=]+$"
+          }
+        },
+        "storageKeys": {
+          "default": [],
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 256,
+            "pattern": "^[^\\s;,=]+$"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "consentMode": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "ad_storage",
+          "analytics_storage",
+          "ad_user_data",
+          "ad_personalization",
+          "functionality_storage",
+          "personalization_storage",
+          "security_storage"
+        ]
+      }
+    },
+    "embed": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "video",
+            "map",
+            "reviews",
+            "payment",
+            "chat",
+            "ad",
+            "captcha",
+            "content"
+          ]
+        },
+        "iframeUrls": {
+          "minItems": 1,
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 2048,
+            "pattern": "^(https?:\\/\\/|\\*)\\S*$"
+          }
+        },
+        "boxes": {
+          "minItems": 1,
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        },
+        "launcher": {
+          "type": "boolean",
+          "const": true
+        },
+        "notice": {
+          "type": "boolean",
+          "const": true
+        },
+        "aspectRatio": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^[1-9]\\d*:[1-9]\\d*$"
+        }
+      },
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "required": ["iframeUrls"]
+        },
+        {
+          "required": ["boxes"]
+        },
+        {
+          "required": ["launcher"]
+        },
+        {
+          "required": ["notice"]
+        }
+      ]
+    },
+    "disclosure": {
+      "type": "object",
+      "properties": {
+        "de": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "purpose": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "dataProcessed": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "retention": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000,
+              "description": "Free text, or the literal \"unknown\" when the fact is not established."
+            },
+            "thirdCountryTransfer": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000,
+              "description": "Free text, or the literal \"unknown\" when the fact is not established."
+            }
+          },
+          "required": [
+            "purpose",
+            "dataProcessed",
+            "retention",
+            "thirdCountryTransfer"
+          ],
+          "additionalProperties": false
+        },
+        "en": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "purpose": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "dataProcessed": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "retention": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000,
+              "description": "Free text, or the literal \"unknown\" when the fact is not established."
+            },
+            "thirdCountryTransfer": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000,
+              "description": "Free text, or the literal \"unknown\" when the fact is not established."
+            }
+          },
+          "required": [
+            "purpose",
+            "dataProcessed",
+            "retention",
+            "thirdCountryTransfer"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": ["de", "en"],
+      "additionalProperties": false
+    },
+    "facts": {
+      "type": "object",
+      "properties": {
+        "profiling": {
+          "type": "string",
+          "enum": ["yes", "no", "unknown"]
+        },
+        "outsideEea": {
+          "type": "string",
+          "enum": ["yes", "no", "unknown"]
+        }
+      },
+      "required": ["profiling", "outsideEea"],
+      "additionalProperties": false
+    },
+    "selfHosted": {
+      "type": "object",
+      "properties": {
+        "provider": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "address": {
+              "type": "string",
+              "minLength": 1
+            },
+            "country": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "const": "unknown"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^[A-Z]{2}$"
+                }
+              ]
+            },
+            "privacyPolicyUrl": {
+              "type": "string",
+              "maxLength": 2048,
+              "format": "uri"
+            },
+            "privacyPolicyUrls": {
+              "type": "object",
+              "properties": {
+                "de": {
+                  "type": "string",
+                  "maxLength": 2048,
+                  "format": "uri"
+                },
+                "en": {
+                  "type": "string",
+                  "maxLength": 2048,
+                  "format": "uri"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "required": ["name", "address", "country", "privacyPolicyUrl"],
+          "additionalProperties": false
+        },
+        "disclosure": {
+          "type": "object",
+          "properties": {
+            "de": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "purpose": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000
+                },
+                "dataProcessed": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000
+                },
+                "retention": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000,
+                  "description": "Free text, or the literal \"unknown\" when the fact is not established."
+                },
+                "thirdCountryTransfer": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000,
+                  "description": "Free text, or the literal \"unknown\" when the fact is not established."
+                }
+              },
+              "required": [
+                "purpose",
+                "dataProcessed",
+                "retention",
+                "thirdCountryTransfer"
+              ],
+              "additionalProperties": false
+            },
+            "en": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "purpose": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000
+                },
+                "dataProcessed": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000
+                },
+                "retention": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000,
+                  "description": "Free text, or the literal \"unknown\" when the fact is not established."
+                },
+                "thirdCountryTransfer": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000,
+                  "description": "Free text, or the literal \"unknown\" when the fact is not established."
+                }
+              },
+              "required": [
+                "purpose",
+                "dataProcessed",
+                "retention",
+                "thirdCountryTransfer"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": ["de", "en"],
+          "additionalProperties": false
+        },
+        "facts": {
+          "type": "object",
+          "properties": {
+            "profiling": {
+              "type": "string",
+              "enum": ["yes", "no", "unknown"]
+            },
+            "outsideEea": {
+              "type": "string",
+              "enum": ["yes", "no", "unknown"]
+            }
+          },
+          "required": ["profiling", "outsideEea"],
+          "additionalProperties": false
+        },
+        "hostedServiceName": {
+          "type": "string",
+          "minLength": 1
+        },
+        "byDefault": {
+          "type": "boolean",
+          "const": true
+        }
+      },
+      "required": ["provider", "disclosure", "facts"],
+      "additionalProperties": false
+    },
+    "sources": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "uri"
+      }
+    },
+    "reviewedAt": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "provider",
+    "category",
+    "legalBasisHint",
+    "detect",
+    "disclosure",
+    "facts",
+    "sources",
+    "reviewedAt"
+  ],
+  "additionalProperties": false
+}

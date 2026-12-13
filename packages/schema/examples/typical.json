@@ -1,0 +1,256 @@
+{
+  "schemaVersion": 1,
+  "siteId": "example-typical",
+  "revision": 1,
+  "languages": ["de", "en"],
+  "defaultLanguage": "de",
+  "categories": ["analytics", "marketing", "media"],
+  "services": [
+    {
+      "id": "google-analytics-4",
+      "name": "Google Analytics 4",
+      "provider": {
+        "name": "Google Ireland Limited",
+        "privacyPolicyUrl": "https://policies.google.com/privacy"
+      },
+      "category": "analytics",
+      "requiresConsent": true,
+      "block": {
+        "action": "queue",
+        "resources": [
+          {
+            "pattern": "https://www.googletagmanager.com/gtag/js*"
+          }
+        ],
+        "functions": [
+          {
+            "name": "gtag"
+          }
+        ],
+        "cookies": [
+          {
+            "pattern": "_ga",
+            "action": "drop"
+          },
+          {
+            "pattern": "_ga_*",
+            "action": "drop"
+          }
+        ],
+        "network": [
+          {
+            "pattern": "https://*.google-analytics.com/*",
+            "action": "drop"
+          }
+        ]
+      },
+      "cleanup": {
+        "cookies": ["_ga", "_ga_*"]
+      },
+      "consentMode": ["analytics_storage"],
+      "disclosure": {
+        "de": {
+          "purpose": "Reichweitenmessung: Erfasst, wie Besucher die Website nutzen, und erstellt Nutzungsstatistiken für den Betreiber.",
+          "dataProcessed": "Pseudonyme Kennungen in Cookies der eigenen Domain (_ga, _ga_<Container-ID>), Geräte- und Browserdaten sowie Aktivitäten auf der Website.",
+          "retention": "Die Cookies laufen standardmäßig nach 2 Jahren ab.",
+          "thirdCountryTransfer": "Google verarbeitet Daten auf Servern weltweit, auch außerhalb des EWR."
+        },
+        "en": {
+          "purpose": "Audience measurement: records how visitors use the website and produces usage statistics for the operator.",
+          "dataProcessed": "Pseudonymous identifiers in first-party cookies (_ga, _ga_<container-id>), device and browser data, and on-site activity.",
+          "retention": "Cookies expire after 2 years by default.",
+          "thirdCountryTransfer": "Google processes data on servers worldwide, including outside the EEA."
+        }
+      },
+      "facts": { "profiling": "unknown", "outsideEea": "yes" }
+    },
+    {
+      "id": "meta-pixel",
+      "name": "Meta Pixel",
+      "provider": {
+        "name": "Meta Platforms Ireland Limited",
+        "privacyPolicyUrl": "https://www.facebook.com/privacy/policy/"
+      },
+      "category": "marketing",
+      "requiresConsent": true,
+      "block": {
+        "action": "queue",
+        "resources": [
+          {
+            "pattern": "https://connect.facebook.net/*/fbevents.js"
+          }
+        ],
+        "functions": [
+          {
+            "name": "fbq"
+          }
+        ],
+        "cookies": [
+          {
+            "pattern": "_fbp",
+            "action": "drop"
+          },
+          {
+            "pattern": "_fbc",
+            "action": "drop"
+          }
+        ],
+        "network": [
+          {
+            "pattern": "https://www.facebook.com/tr*",
+            "action": "drop"
+          }
+        ]
+      },
+      "cleanup": {
+        "cookies": ["_fbp", "_fbc"]
+      },
+      "disclosure": {
+        "de": {
+          "purpose": "Marketing: Misst den Erfolg von Werbung und ermöglicht Werbung auf Meta-Plattformen.",
+          "dataProcessed": "Kennungen in Cookies (_fbp, _fbc), besuchte Seiten und Ereignisse sowie Geräte- und Browserdaten.",
+          "retention": "unknown",
+          "thirdCountryTransfer": "unknown"
+        },
+        "en": {
+          "purpose": "Marketing: measures advertising success and enables advertising on Meta platforms.",
+          "dataProcessed": "Identifiers in cookies (_fbp, _fbc), visited pages and events, and device and browser data.",
+          "retention": "unknown",
+          "thirdCountryTransfer": "unknown"
+        }
+      },
+      "facts": { "profiling": "yes", "outsideEea": "yes" }
+    },
+    {
+      "id": "youtube",
+      "name": "YouTube",
+      "provider": {
+        "name": "Google Ireland Limited",
+        "privacyPolicyUrl": "https://policies.google.com/privacy"
+      },
+      "category": "media",
+      "requiresConsent": true,
+      "block": {
+        "action": "queue",
+        "resources": [
+          {
+            "pattern": "https://www.youtube.com/iframe_api"
+          },
+          {
+            "pattern": "https://www.youtube.com/embed/*"
+          },
+          {
+            "pattern": "https://www.youtube-nocookie.com/embed/*"
+          }
+        ]
+      },
+      "embed": {
+        "iframeUrls": [
+          "https://www.youtube.com/embed/*",
+          "https://www.youtube-nocookie.com/embed/*"
+        ],
+        "aspectRatio": "16:9"
+      },
+      "disclosure": {
+        "de": {
+          "purpose": "Einbindung von YouTube-Videos über den eingebetteten Player.",
+          "dataProcessed": "Beim Laden des Players werden mindestens die IP-Adresse, Browserdaten und die einbindende Seite übermittelt.",
+          "retention": "unknown",
+          "thirdCountryTransfer": "Google verarbeitet Daten auf Servern weltweit, auch außerhalb des EWR."
+        },
+        "en": {
+          "purpose": "Embedding YouTube videos through the embedded player.",
+          "dataProcessed": "When the player loads, at least the IP address, browser data and the embedding page are transmitted.",
+          "retention": "unknown",
+          "thirdCountryTransfer": "Google processes data on servers worldwide, including outside the EEA."
+        }
+      },
+      "facts": { "profiling": "unknown", "outsideEea": "yes" }
+    }
+  ],
+  "texts": {
+    "de": {
+      "title": "Wir respektieren Ihre Privatsphäre",
+      "acceptAll": "Alle akzeptieren",
+      "rejectAll": "Alle ablehnen",
+      "settings": "Einstellungen",
+      "save": "Auswahl speichern",
+      "close": "Schließen",
+      "categories": {
+        "necessary": {
+          "label": "Notwendig",
+          "description": "Erforderlich, damit die Website funktioniert. Immer aktiv."
+        },
+        "analytics": {
+          "label": "Statistik",
+          "description": "Hilft uns zu verstehen, wie die Website genutzt wird."
+        },
+        "marketing": {
+          "label": "Marketing",
+          "description": "Misst Werbeerfolg und ermöglicht Werbung auf anderen Plattformen."
+        },
+        "media": {
+          "label": "Externe Medien",
+          "description": "Lädt Inhalte von Drittanbietern, zum Beispiel Videos."
+        }
+      },
+      "privacyPolicyUrl": "https://www.muster-shop.example/datenschutz",
+      "imprintUrl": "https://www.muster-shop.example/impressum"
+    },
+    "en": {
+      "title": "We respect your privacy",
+      "acceptAll": "Accept all",
+      "rejectAll": "Reject all",
+      "settings": "Settings",
+      "save": "Save selection",
+      "close": "Close",
+      "categories": {
+        "necessary": {
+          "label": "Necessary",
+          "description": "Required for the website to work. Always on."
+        },
+        "analytics": {
+          "label": "Analytics",
+          "description": "Helps us understand how the website is used."
+        },
+        "marketing": {
+          "label": "Marketing",
+          "description": "Measures advertising success and enables advertising on other platforms."
+        },
+        "media": {
+          "label": "External media",
+          "description": "Loads third-party content such as videos."
+        }
+      },
+      "privacyPolicyUrl": "https://www.muster-shop.example/privacy",
+      "imprintUrl": "https://www.muster-shop.example/imprint"
+    }
+  },
+  "ui": {
+    "layout": "box",
+    "position": "bottom-right",
+    "theme": {
+      "primaryColor": "#1d4ed8",
+      "backgroundColor": "#ffffff",
+      "textColor": "#111827",
+      "fontFamily": "system-ui, sans-serif",
+      "borderRadius": "8px"
+    },
+    "firstLayer": {
+      "showReject": true,
+      "equalWeight": true
+    },
+    "floatingButton": true
+  },
+  "storage": {
+    "cookieName": "okc_consent",
+    "lifetimeDays": 365
+  },
+  "consentMode": {
+    "enabled": true
+  },
+  "records": {
+    "enabled": true,
+    "endpoint": "https://api.example.com/v1/records"
+  }
+}

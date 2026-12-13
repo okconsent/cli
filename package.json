@@ -1,0 +1,33 @@
+{
+  "name": "okconsent-cli",
+  "private": true,
+  "type": "module",
+  "packageManager": "bun@1.4.4",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "check": "bun run lint && bun run check:open-source && bun run check:audit && bun run typecheck && bun run test",
+    "test": "vitest run",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "typecheck": "bun run --workspaces --if-present typecheck",
+    "check:open-source": "bun scripts/open-source.ts check",
+    "check:audit": "bun audit --audit-level=high",
+    "oss:licenses": "bun scripts/open-source.ts licenses",
+    "changeset": "changeset",
+    "release:version": "changeset version && bun install --lockfile-only",
+    "release:dry-run": "bun scripts/open-source.ts dry-run",
+    "release:publish": "bun scripts/open-source.ts publish"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.9",
+    "@changesets/cli": "^2.31.1",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "tar": "^8.0.4"
+  }
+}

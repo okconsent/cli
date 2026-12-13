@@ -1,0 +1,625 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`legal > exports as JSON with the body and the hosted addresses 1`] = `
+{
+  "body": "# Impressum
+
+text
+",
+  "command": "legal",
+  "export": {
+    "contentHash": "hash",
+    "contentType": "text/markdown",
+    "documentDate": "2026-10-23",
+    "fileName": "impressum.de.md",
+    "format": "markdown",
+    "hosting": {
+      "error": null,
+      "hostedAt": "2026-10-23T09:00:00.000Z",
+      "urls": {
+        "de": "https://cdn.test/l/site_1/impressum.de.html",
+        "en": "https://cdn.test/l/site_1/impressum.en.html",
+      },
+    },
+    "language": "de",
+    "publishedAt": "2026-10-23T08:00:00.000Z",
+    "reviewNotice": {
+      "de": "Entwurf: Textbausteine nicht anwaltlich geprüft.",
+      "en": "Draft clauses, not yet reviewed by a lawyer.",
+    },
+    "reviewStatus": "draft",
+    "siteId": "site_1",
+    "type": "impressum",
+    "version": 2,
+  },
+  "ok": true,
+}
+`;
+
+exports[`legal > shows what is published and where it is hosted 1`] = `
+{
+  "command": "legal",
+  "documents": [
+    {
+      "draft": null,
+      "freshness": "not_generated",
+      "published": null,
+      "type": "privacy-policy",
+    },
+    {
+      "draft": {
+        "version": 3,
+      },
+      "freshness": "current",
+      "published": {
+        "documentDate": "2026-10-23",
+        "hosting": {
+          "error": null,
+          "hostedAt": "2026-10-23T09:00:00.000Z",
+          "urls": {
+            "de": "https://cdn.test/l/site_1/impressum.de.html",
+            "en": "https://cdn.test/l/site_1/impressum.en.html",
+          },
+        },
+        "publishedAt": "2026-10-23T08:00:00.000Z",
+        "version": 2,
+      },
+      "type": "impressum",
+    },
+  ],
+  "ok": true,
+  "readiness": {
+    "ready": true,
+    "reasons": [],
+  },
+  "reviewNotice": {
+    "de": "Entwurf: Textbausteine nicht anwaltlich geprüft.",
+    "en": "Draft clauses, not yet reviewed by a lawyer.",
+  },
+  "siteId": "site_1",
+}
+`;
+
+exports[`legal > writes the text to a file with --out 1`] = `
+{
+  "command": "legal",
+  "export": {
+    "contentHash": "hash",
+    "contentType": "text/html; charset=utf-8",
+    "documentDate": "2026-10-23",
+    "fileName": "impressum.de.html",
+    "format": "html",
+    "hosting": {
+      "error": null,
+      "hostedAt": "2026-10-23T09:00:00.000Z",
+      "urls": {
+        "de": "https://cdn.test/l/site_1/impressum.de.html",
+        "en": "https://cdn.test/l/site_1/impressum.en.html",
+      },
+    },
+    "language": "de",
+    "publishedAt": "2026-10-23T08:00:00.000Z",
+    "reviewNotice": {
+      "de": "Entwurf: Textbausteine nicht anwaltlich geprüft.",
+      "en": "Draft clauses, not yet reviewed by a lawyer.",
+    },
+    "reviewStatus": "draft",
+    "siteId": "site_1",
+    "type": "impressum",
+    "version": 2,
+  },
+  "file": StringContaining "impressum.html",
+  "ok": true,
+}
+`;
+
+exports[`login > checks the key, stores it for the user only and never prints it 1`] = `
+{
+  "apiKey": {
+    "id": "key_1",
+    "name": "agent",
+    "start": "okc_test",
+  },
+  "apiUrl": "<api>",
+  "command": "login",
+  "configPath": "<config>/config.json",
+  "ok": true,
+  "organization": {
+    "id": "org_1",
+    "name": "Test organization",
+  },
+}
+`;
+
+exports[`publish > exits 1 when the bundle fails, with the reason 1`] = `
+{
+  "command": "publish",
+  "error": {
+    "code": "bundle_failed",
+    "details": {
+      "bundle": {
+        "error": "upload failed",
+        "id": "bun_1",
+        "kind": "publish",
+        "liveAt": null,
+        "number": 1,
+        "path": "b/site_1/0123456789abcdef.js",
+        "revision": 4,
+        "status": "failed",
+        "version": 3,
+        "warning": null,
+      },
+      "scriptUrl": "https://cdn.test/s/site_1.js",
+      "site": {
+        "id": "site_1",
+        "publishedVersion": 2,
+        "status": "live",
+      },
+      "version": {
+        "number": 3,
+        "revision": 4,
+      },
+    },
+    "message": "Published version 3 of site site_1, but its bundle failed: upload failed. Run \`okconsent publish\` again to retry.",
+  },
+  "ok": false,
+}
+`;
+
+exports[`publish > exits 2 with the link the API provides 1`] = `
+{
+  "command": "publish",
+  "error": {
+    "code": "approval_required",
+    "details": {
+      "approvalId": "apr_1",
+      "approvalUrl": "https://app.test/organizations/org_1/approvals/apr_1",
+      "kind": "publish-live",
+    },
+    "message": "An owner has to approve this first (publish-live): https://app.test/organizations/org_1/approvals/apr_1",
+  },
+  "ok": false,
+}
+`;
+
+exports[`publish > publishes the current draft and waits until the bundle is live 1`] = `
+{
+  "bundle": {
+    "error": null,
+    "id": "bun_1",
+    "kind": "publish",
+    "liveAt": "2026-01-02T00:00:20.000Z",
+    "number": 1,
+    "path": "b/site_1/0123456789abcdef.js",
+    "revision": 4,
+    "status": "live",
+    "version": 3,
+    "warning": null,
+  },
+  "command": "publish",
+  "ok": true,
+  "scriptUrl": "https://cdn.test/s/site_1.js",
+  "site": {
+    "id": "site_1",
+    "publishedVersion": 3,
+    "status": "live",
+  },
+  "version": {
+    "number": 3,
+    "revision": 4,
+  },
+}
+`;
+
+exports[`scan > starts a discovery scan, waits for it and prints findings and proposal 1`] = `
+{
+  "command": "scan",
+  "findings": [
+    {
+      "detail": "gtag.js was requested on the first visit",
+      "evidence": {
+        "items": [],
+        "omittedItems": 0,
+        "pages": [],
+        "screenshots": [],
+        "states": [],
+      },
+      "id": "service-before-consent:google-analytics",
+      "kind": "technical",
+      "recommendation": "Block it until the visitor accepts analytics",
+      "rule": "service-before-consent",
+      "severity": "warning",
+      "title": "Google Analytics 4 loads before consent",
+    },
+    {
+      "detail": "2 cookies set",
+      "evidence": {
+        "items": [],
+        "omittedItems": 0,
+        "pages": [],
+        "screenshots": [],
+        "states": [],
+      },
+      "id": "cookies",
+      "kind": "technical",
+      "rule": "cookies",
+      "severity": "info",
+      "title": "Cookies",
+    },
+    {
+      "detail": "Opinion based on the observed request",
+      "evidence": {
+        "items": [],
+        "omittedItems": 0,
+        "pages": [],
+        "screenshots": [],
+        "states": [],
+      },
+      "id": "consent-before-processing",
+      "kind": "legal-assessment",
+      "recommendation": "Ask a lawyer to confirm",
+      "requirements": [
+        "L1",
+        "L2",
+      ],
+      "rule": "consent-before-processing",
+      "severity": "warning",
+      "title": "Analytics may need prior consent",
+    },
+  ],
+  "notes": [
+    "Client-side navigation was not observed.",
+  ],
+  "ok": true,
+  "proposal": {
+    "pending": [
+      {
+        "id": "first-party-tracker",
+        "kind": "candidate",
+      },
+    ],
+    "services": [
+      "google-analytics",
+      "meta-pixel",
+    ],
+  },
+  "scan": {
+    "createdAt": "2026-01-01T00:00:00.000Z",
+    "error": null,
+    "finishedAt": "2026-01-01T00:01:00.000Z",
+    "id": "scan_1",
+    "options": {},
+    "siteId": "site_1",
+    "startedAt": null,
+    "status": "done",
+    "type": "discovery",
+  },
+  "summary": {
+    "legalAssessments": {
+      "info": 0,
+      "problem": 0,
+      "warning": 1,
+    },
+    "technical": {
+      "info": 1,
+      "problem": 0,
+      "warning": 1,
+    },
+  },
+}
+`;
+
+exports[`status > collects site, draft, approvals and the latest findings 1`] = `
+{
+  "approvals": [
+    {
+      "approvalUrl": "https://app.test/organizations/org_1/approvals/apr_1",
+      "createdAt": "2026-01-02T00:00:00.000Z",
+      "id": "apr_1",
+      "kind": "publish-live",
+    },
+  ],
+  "bundle": {
+    "error": null,
+    "id": "bun_1",
+    "kind": "publish",
+    "liveAt": null,
+    "number": 2,
+    "path": null,
+    "revision": 4,
+    "status": "pending",
+    "version": 3,
+    "warning": null,
+  },
+  "command": "status",
+  "draft": {
+    "number": 3,
+    "revision": 4,
+  },
+  "findings": [
+    {
+      "detail": "gtag.js was requested on the first visit",
+      "evidence": {
+        "items": [],
+        "omittedItems": 0,
+        "pages": [],
+        "screenshots": [],
+        "states": [],
+      },
+      "id": "service-before-consent:google-analytics",
+      "kind": "technical",
+      "recommendation": "Block it until the visitor accepts analytics",
+      "rule": "service-before-consent",
+      "severity": "warning",
+      "title": "Google Analytics 4 loads before consent",
+    },
+    {
+      "detail": "2 cookies set",
+      "evidence": {
+        "items": [],
+        "omittedItems": 0,
+        "pages": [],
+        "screenshots": [],
+        "states": [],
+      },
+      "id": "cookies",
+      "kind": "technical",
+      "rule": "cookies",
+      "severity": "info",
+      "title": "Cookies",
+    },
+    {
+      "detail": "Opinion based on the observed request",
+      "evidence": {
+        "items": [],
+        "omittedItems": 0,
+        "pages": [],
+        "screenshots": [],
+        "states": [],
+      },
+      "id": "consent-before-processing",
+      "kind": "legal-assessment",
+      "recommendation": "Ask a lawyer to confirm",
+      "requirements": [
+        "L1",
+        "L2",
+      ],
+      "rule": "consent-before-processing",
+      "severity": "warning",
+      "title": "Analytics may need prior consent",
+    },
+  ],
+  "latestScan": {
+    "finishedAt": "2026-01-01T00:01:00.000Z",
+    "id": "scan_1",
+    "status": "done",
+    "summary": {
+      "legalAssessments": {
+        "info": 0,
+        "problem": 0,
+        "warning": 1,
+      },
+      "technical": {
+        "info": 1,
+        "problem": 0,
+        "warning": 1,
+      },
+    },
+    "type": "verification",
+  },
+  "ok": true,
+  "scriptUrl": "https://cdn.test/s/site_1.js",
+  "site": {
+    "domainVerification": {
+      "hosts": [],
+      "status": "unverified",
+      "verifiedAt": null,
+    },
+    "domains": [
+      "example.com",
+    ],
+    "id": "site_1",
+    "name": "Test site",
+    "paused": false,
+    "publishedVersion": 2,
+    "scheduledScans": {
+      "message": "Scheduled scans are paused because the domain is not verified. Scans you request stay available.",
+      "reason": "domain_unverified",
+      "status": "paused",
+    },
+    "status": "live",
+  },
+}
+`;
+
+exports[`the command line > asks for a login when there are no credentials 1`] = `
+{
+  "command": "status",
+  "error": {
+    "code": "not_logged_in",
+    "details": null,
+    "message": "No API key. Run \`okconsent login\`, or set OKCONSENT_API_KEY.",
+  },
+  "ok": false,
+}
+`;
+
+exports[`unknown trackers > adds the tracker to the draft as a service that needs consent 1`] = `
+{
+  "added": true,
+  "command": "service",
+  "draft": {
+    "number": 3,
+    "revision": 1,
+  },
+  "next": "Run \`okconsent init\` (it converts a tag of the tracker in the project's files), publish, deploy, and verify again. Tell the owner what was added: example-analytics-test (analytics), which blocks cookie fp_visitor, requests to https://tracker.example-analytics.test/*, and that its provider and purpose are placeholders to fill in (dashboard: Services): until the owner names its company and purpose, the banner does not offer it to visitors, and after that it waits for consent. A cookie the server sets or a request the server makes is out of the runtime's reach: if verify still lists the tracker, tell the owner.",
+  "ok": true,
+  "placeholders": [
+    "provider",
+    "privacyPolicyUrl",
+    "disclosure",
+  ],
+  "service": {
+    "category": "analytics",
+    "cookies": [
+      "fp_visitor",
+    ],
+    "id": "example-analytics-test",
+    "name": "example-analytics.test",
+    "requests": [
+      "https://tracker.example-analytics.test/*",
+    ],
+    "requiresConsent": true,
+    "storageKeys": [],
+  },
+}
+`;
+
+exports[`unknown trackers > changes nothing when the draft blocks a tracker on a host a hosted platform shares by a folder there 1`] = `
+{
+  "added": false,
+  "command": "service",
+  "draft": {
+    "number": 3,
+    "revision": 1,
+  },
+  "ok": true,
+  "service": {
+    "category": "analytics",
+    "cookies": [],
+    "id": "platform-test",
+    "name": "platform.test",
+    "requests": [
+      "https://cdn.platform.test/extensions/*",
+    ],
+    "requiresConsent": true,
+    "storageKeys": [],
+  },
+}
+`;
+
+exports[`unknown trackers > lists the trackers verify found, each with the command that blocks it 1`] = `
+[
+  {
+    "add": "okconsent service add --tracker tracker:example-analytics.test",
+    "category": "analytics",
+    "confidence": "confirmed",
+    "cookies": [
+      "fp_visitor",
+    ],
+    "domain": "example-analytics.test",
+    "evidence": "Cookie fp_visitor identifies the visitor and its value is in requests to tracker.example-analytics.test before consent.",
+    "id": "tracker:example-analytics.test",
+    "origins": [
+      "https://tracker.example-analytics.test",
+    ],
+    "storageKeys": [],
+  },
+]
+`;
+
+exports[`verify > passes with exit 0 when no fact is a problem, whatever the legal assessments say 1`] = `
+{
+  "command": "verify",
+  "domainVerification": {
+    "hosts": [],
+    "status": "unverified",
+    "verifiedAt": null,
+  },
+  "findings": [
+    {
+      "detail": "gtag.js was requested on the first visit",
+      "evidence": {
+        "items": [],
+        "omittedItems": 0,
+        "pages": [],
+        "screenshots": [],
+        "states": [],
+      },
+      "id": "service-before-consent:google-analytics",
+      "kind": "technical",
+      "recommendation": "Block it until the visitor accepts analytics",
+      "rule": "service-before-consent",
+      "severity": "warning",
+      "title": "Google Analytics 4 loads before consent",
+    },
+    {
+      "detail": "2 cookies set",
+      "evidence": {
+        "items": [],
+        "omittedItems": 0,
+        "pages": [],
+        "screenshots": [],
+        "states": [],
+      },
+      "id": "cookies",
+      "kind": "technical",
+      "rule": "cookies",
+      "severity": "info",
+      "title": "Cookies",
+    },
+    {
+      "detail": "Opinion based on the observed request",
+      "evidence": {
+        "items": [],
+        "omittedItems": 0,
+        "pages": [],
+        "screenshots": [],
+        "states": [],
+      },
+      "id": "consent-before-processing",
+      "kind": "legal-assessment",
+      "recommendation": "Ask a lawyer to confirm",
+      "requirements": [
+        "L1",
+        "L2",
+      ],
+      "rule": "consent-before-processing",
+      "severity": "warning",
+      "title": "Analytics may need prior consent",
+    },
+  ],
+  "notes": [
+    "Client-side navigation was not observed.",
+  ],
+  "ok": true,
+  "passed": true,
+  "report": {
+    "findingsReport": {
+      "notes": [
+        "Client-side navigation was not observed.",
+      ],
+    },
+    "version": 1,
+  },
+  "scan": {
+    "createdAt": "2026-01-01T00:00:00.000Z",
+    "error": null,
+    "finishedAt": "2026-01-01T00:01:00.000Z",
+    "id": "scan_1",
+    "options": {},
+    "siteId": "site_1",
+    "startedAt": null,
+    "status": "done",
+    "type": "verification",
+  },
+  "scheduledScans": {
+    "message": "Scheduled scans are paused because the domain is not verified. Scans you request stay available.",
+    "reason": "domain_unverified",
+    "status": "paused",
+  },
+  "summary": {
+    "legalAssessments": {
+      "info": 0,
+      "problem": 0,
+      "warning": 1,
+    },
+    "technical": {
+      "info": 1,
+      "problem": 0,
+      "warning": 1,
+    },
+  },
+  "url": "http://localhost:4101/",
+}
+`;

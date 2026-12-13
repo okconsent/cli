@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 1,
+  "siteId": "example-reject-hidden",
+  "revision": 1,
+  "languages": ["de", "en"],
+  "defaultLanguage": "de",
+  "categories": ["analytics"],
+  "services": [
+    {
+      "id": "google-analytics-4",
+      "name": "Google Analytics 4",
+      "provider": {
+        "name": "Google Ireland Limited",
+        "privacyPolicyUrl": "https://policies.google.com/privacy"
+      },
+      "category": "analytics",
+      "requiresConsent": true,
+      "block": {
+        "action": "queue",
+        "resources": [
+          {
+            "pattern": "https://www.googletagmanager.com/gtag/js*"
+          }
+        ],
+        "functions": [
+          {
+            "name": "gtag"
+          }
+        ],
+        "cookies": [
+          {
+            "pattern": "_ga",
+            "action": "drop"
+          },
+          {
+            "pattern": "_ga_*",
+            "action": "drop"
+          }
+        ],
+        "network": [
+          {
+            "pattern": "https://*.google-analytics.com/*",
+            "action": "drop"
+          }
+        ]
+      },
+      "cleanup": {
+        "cookies": ["_ga", "_ga_*"]
+      },
+      "consentMode": ["analytics_storage"],
+      "disclosure": {
+        "de": {
+          "purpose": "Reichweitenmessung: Erfasst, wie Besucher die Website nutzen, und erstellt Nutzungsstatistiken für den Betreiber.",
+          "dataProcessed": "Pseudonyme Kennungen in Cookies der eigenen Domain (_ga, _ga_<Container-ID>), Geräte- und Browserdaten sowie Aktivitäten auf der Website.",
+          "retention": "Die Cookies laufen standardmäßig nach 2 Jahren ab.",
+          "thirdCountryTransfer": "Google verarbeitet Daten auf Servern weltweit, auch außerhalb des EWR."
+        },
+        "en": {
+          "purpose": "Audience measurement: records how visitors use the website and produces usage statistics for the operator.",
+          "dataProcessed": "Pseudonymous identifiers in first-party cookies (_ga, _ga_<container-id>), device and browser data, and on-site activity.",
+          "retention": "Cookies expire after 2 years by default.",
+          "thirdCountryTransfer": "Google processes data on servers worldwide, including outside the EEA."
+        }
+      }
+    }
+  ],
+  "texts": {
+    "de": {
+      "title": "Wir respektieren Ihre Privatsphäre",
+      "acceptAll": "Alle akzeptieren",
+      "rejectAll": "Alle ablehnen",
+      "settings": "Einstellungen",
+      "save": "Auswahl speichern",
+      "close": "Schließen",
+      "categories": {
+        "necessary": {
+          "label": "Notwendig",
+          "description": "Erforderlich, damit die Website funktioniert. Immer aktiv."
+        },
+        "analytics": {
+          "label": "Statistik",
+          "description": "Hilft uns zu verstehen, wie die Website genutzt wird."
+        }
+      },
+      "privacyPolicyUrl": "https://www.muster-shop.example/datenschutz",
+      "imprintUrl": "https://www.muster-shop.example/impressum"
+    },
+    "en": {
+      "title": "We respect your privacy",
+      "acceptAll": "Accept all",
+      "rejectAll": "Reject all",
+      "settings": "Settings",
+      "save": "Save selection",
+      "close": "Close",
+      "categories": {
+        "necessary": {
+          "label": "Necessary",
+          "description": "Required for the website to work. Always on."
+        },
+        "analytics": {
+          "label": "Analytics",
+          "description": "Helps us understand how the website is used."
+        }
+      },
+      "privacyPolicyUrl": "https://www.muster-shop.example/privacy",
+      "imprintUrl": "https://www.muster-shop.example/imprint"
+    }
+  },
+  "ui": {
+    "layout": "bar",
+    "position": "bottom",
+    "firstLayer": {
+      "showReject": false
+    }
+  },
+  "consentMode": {
+    "enabled": true
+  }
+}

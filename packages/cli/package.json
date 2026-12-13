@@ -1,0 +1,42 @@
+{
+  "name": "@okconsent/cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "OKConsent's command line: add, configure and verify cookie consent from a website's project folder",
+  "keywords": [
+    "consent",
+    "cookies",
+    "gdpr",
+    "privacy",
+    "cli"
+  ],
+  "license": "MIT",
+  "bin": {
+    "okconsent": "dist/main.js"
+  },
+  "exports": {
+    ".": "./src/cli.ts"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "bun build src/main.ts --outdir dist --target node",
+    "start": "bun src/main.ts"
+  },
+  "devDependencies": {
+    "@okconsent/schema": "workspace:*",
+    "@types/node": "^26.6.11"
+  }
+}

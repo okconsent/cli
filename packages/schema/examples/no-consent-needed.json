@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 1,
+  "siteId": "example-no-consent",
+  "revision": 1,
+  "languages": ["de", "en"],
+  "defaultLanguage": "de",
+  "categories": ["analytics"],
+  "services": [
+    {
+      "id": "umami",
+      "name": "Umami",
+      "provider": {
+        "name": "Umami Software, Inc.",
+        "privacyPolicyUrl": "https://umami.is/privacy"
+      },
+      "category": "analytics",
+      "requiresConsent": false,
+      "block": {
+        "action": "queue",
+        "resources": [
+          {
+            "pattern": "https://cloud.umami.is/script.js"
+          }
+        ],
+        "functions": [
+          {
+            "name": "umami.track"
+          },
+          {
+            "name": "umami.identify"
+          }
+        ],
+        "network": [
+          {
+            "pattern": "https://gateway.umami.is/api/send*",
+            "action": "drop"
+          }
+        ]
+      },
+      "disclosure": {
+        "de": {
+          "purpose": "Reichweitenmessung ohne Cookies: Erfasst Seitenaufrufe für Nutzungsstatistiken.",
+          "dataProcessed": "Seitenaufrufe, Referrer, Browser, Betriebssystem und Gerätetyp. Es werden keine Cookies verwendet.",
+          "retention": "unknown",
+          "thirdCountryTransfer": "unknown"
+        },
+        "en": {
+          "purpose": "Cookieless audience measurement: records page views for usage statistics.",
+          "dataProcessed": "Page views, referrer, browser, operating system and device type. No cookies are used.",
+          "retention": "unknown",
+          "thirdCountryTransfer": "unknown"
+        }
+      }
+    }
+  ],
+  "texts": {
+    "de": {
+      "title": "Wir respektieren Ihre Privatsphäre",
+      "acceptAll": "Alle akzeptieren",
+      "rejectAll": "Alle ablehnen",
+      "settings": "Einstellungen",
+      "save": "Auswahl speichern",
+      "close": "Schließen",
+      "categories": {
+        "necessary": {
+          "label": "Notwendig",
+          "description": "Erforderlich, damit die Website funktioniert. Immer aktiv."
+        },
+        "analytics": {
+          "label": "Statistik",
+          "description": "Hilft uns zu verstehen, wie die Website genutzt wird."
+        }
+      },
+      "privacyPolicyUrl": "https://www.muster-shop.example/datenschutz",
+      "imprintUrl": "https://www.muster-shop.example/impressum"
+    },
+    "en": {
+      "title": "We respect your privacy",
+      "acceptAll": "Accept all",
+      "rejectAll": "Reject all",
+      "settings": "Settings",
+      "save": "Save selection",
+      "close": "Close",
+      "categories": {
+        "necessary": {
+          "label": "Necessary",
+          "description": "Required for the website to work. Always on."
+        },
+        "analytics": {
+          "label": "Analytics",
+          "description": "Helps us understand how the website is used."
+        }
+      },
+      "privacyPolicyUrl": "https://www.muster-shop.example/privacy",
+      "imprintUrl": "https://www.muster-shop.example/imprint"
+    }
+  }
+}

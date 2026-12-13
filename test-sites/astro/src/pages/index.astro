@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Astro test site</title>
+
+    <!-- Google Fonts (remote stylesheet) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap"
+    />
+
+    <!-- Plausible -->
+    <script
+      is:inline
+      defer
+      data-domain="astro.test"
+      src="https://plausible.io/js/script.js"
+    ></script>
+  </head>
+  <body style="font-family: Inter, system-ui, sans-serif">
+    <main>
+      <h1>Astro test site</h1>
+      <p>Plausible, a Vimeo embed and a remote Google Fonts stylesheet.</p>
+      <iframe
+        title="Demo video"
+        width="560"
+        height="315"
+        src="https://player.vimeo.com/video/76979871"
+        allowfullscreen></iframe>
+    </main>
+    <footer>
+      <a href="/privacy">Privacy Policy</a> · <a href="/imprint">Imprint</a>
+    </footer>
+    <script>
+      import { whenAllowed } from "../consent";
+      import { pageView, start } from "../own-analytics";
+
+      // The site's own analytics code, once the visitor allowed analytics.
+      whenAllowed("analytics", () => {
+        start();
+        pageView(location.pathname);
+      });
+    </script>
+  </body>
+</html>

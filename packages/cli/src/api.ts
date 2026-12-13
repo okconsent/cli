@@ -1,0 +1,262 @@
+import { approvalUrl } from "./defaults";
+import { CliError, type Runtime } from "./runtime";
+import type { Credentials, Settings } from "./settings";
+
+export interface Site {
+  id: string;
+  name: string;
+  domains: string[];
+  status: "draft" | "live";
+  /** Paused after a downgrade: its script is no longer served, although its `status` does not change. */
+  paused?: boolean;
+  currentPublishedVersion: number | null;
+  /** Verified once the service itself found the site's own script on a host of its domains. */
+  domainVerification?: {
+    status: "verified" | "unverified";
+    verifiedAt: string | null;
+    hosts: { host: string; verifiedAt: string }[];
+  };
+  /** Whether scheduled scans run; `message` says why not. */
+  scheduledScans?: {
+    status: "active" | "paused";
+    reason: "not_published" | "domain_unverified" | "not_in_plan" | null;
+    message: string | null;
+  };
+}
+
+export interface Scan {
+  id: string;
+  siteId: string;
+  type: "discovery" | "verification";
+  status: "queued" | "running" | "done" | "failed";
+  error: string | null;
+  createdAt: string;
+  startedAt: string | null;
+  finishedAt: string | null;
+}
+
+/** A finding of the scanner's report: a technical fact or a non-binding legal assessment. */
+export interface Finding {
+  id?: string;
+  rule?: string;
+  kind: "technical" | "legal-assessment";
+  severity: "info" | "warning" | "problem";
+  title: string;
+  detail: string;
+  recommendation?: string;
+  /** Ids of the legal requirements a legal assessment cites. */
+  requirements?: string[];
+}
+
+/** `GET …/scans/{scanId}/findings` */
+export interface ScanFindings {
+  findings: Finding[];
+  unheld?: string[];
+  /** Where the site's services have notes: the line that points the owner to them on the site's overview. */
+  serviceNotesLine?: string;
+}
+
+export interface Bundle {
+  id: string;
+  number: number;
+  kind: "publish" | "rollback";
+  status: "pending" | "live" | "superseded" | "failed";
+  configVersionNumber: number;
+  revision: number;
+  path: string | null;
+  error: string | null;
+  warning: string | null;
+  createdAt: string;
+  liveAt: string | null;
+}
+
+interface Identity {
+  organizationId: string;
+  apiKey: { id: string; name: string | null; start: string | null };
+}
+
+interface ComplianceWarning {
+  code: string;
+  path: string;
+  message: string;
+  subject?: string;
+}
+
+export interface ConfigVersion {
+  number: number;
+  status: string;
+  revision: number;
+  config?: Record<string, unknown>;
+  complianceWarnings?: ComplianceWarning[];
+  /** Where its banner shows no floating button: the footer link the site needs, said for the owner. */
+  footerLinkWarning?: string;
+}
+
+export interface Approval {
+  id: string;
+  siteId: string;
+  kind: string;
+  status: string;
+  createdAt: string;
+  approvalUrl?: string;
+}
+
+interface RequestOptions {
+  body?: unknown;
+  query?: Record<string, string | number | undefined>;
+  headers?: Record<string, string>;
+}
+
+/** The REST API as the CLI uses it: one organization, one API key, nothing else. */
+export class ApiClient {
+  private readonly root: string;
+  private readonly base: string;
+
+  /** Without an organization only `identity()` works; it tells which one the key acts for. */
+  constructor(
+    private readonly settings: Settings,
+    private readonly credentials: Pick<Credentials, "apiKey"> &
+      Partial<Credentials>,
+    private readonly runtime: Pick<Runtime, "fetch">,
+  ) {
+    this.root = settings.apiUrl.replace(/\/+$/, "");
+    this.base = `${this.root}/v1/organizations/${encodeURIComponent(credentials.organizationId ?? "")}`;
+  }
+
+  /** The organization of the API key and the key's metadata. */
+  identity() {
+    return this.get<Identity>("/v1/api-key");
+  }
+
+  get<T>(path: string, query?: RequestOptions["query"]) {
+    return this.request<T>("GET", path, query ? { query } : {});
+  }
+
+  post<T>(path: string, body: unknown, headers?: Record<string, string>) {
+    return this.request<T>("POST", path, {
+      body,
+      ...(headers ? { headers } : {}),
+    });
+  }
+
+  /** Like `get`, but a 404 is `null` (for "no draft yet"). */
+  async getOptional<T>(path: string): Promise<T | null> {
+    try {
+      return await this.get<T>(path);
+    } catch (error) {
+      if (error instanceof CliError && error.code === "not_found") return null;
+      throw error;
+    }
+  }
+
+  /** Like `getOptional`, with the `ETag` of the answer (to send back as `If-Match`). */
+  async getOptionalWithEtag<T>(
+    path: string,
+  ): Promise<{ body: T; etag: string | null } | null> {
+    try {
+      return await this.exchange<T>("GET", path, {});
+    } catch (error) {
+      if (error instanceof CliError && error.code === "not_found") return null;
+      throw error;
+    }
+  }
+
+  async request<T>(
+    method: string,
+    path: string,
+    options: RequestOptions,
+  ): Promise<T> {
+    return (await this.exchange<T>(method, path, options)).body;
+  }
+
+  private async exchange<T>(
+    method: string,
+    path: string,
+    options: RequestOptions,
+  ): Promise<{ body: T; etag: string | null }> {
+    // Paths below the organization are relative; `/v1/…` is absolute.
+    const url = new URL(
+      path.startsWith("/v1/") ? `${this.root}${path}` : `${this.base}${path}`,
+    );
+    for (const [key, value] of Object.entries(options.query ?? {})) {
+      if (value !== undefined) url.searchParams.set(key, String(value));
+    }
+    let response: Response;
+    try {
+      response = await this.runtime.fetch(url, {
+        method,
+        headers: {
+          authorization: `Bearer ${this.credentials.apiKey}`,
+          accept: "application/json",
+          ...(options.body !== undefined
+            ? { "content-type": "application/json" }
+            : {}),
+          ...options.headers,
+        },
+        ...(options.body !== undefined
+          ? { body: JSON.stringify(options.body) }
+          : {}),
+      });
+    } catch (error) {
+      throw new CliError(
+        "network_error",
+        `Cannot reach the API at ${this.settings.apiUrl}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+    const text = await response.text();
+    if (response.ok) {
+      return {
+        body: (text ? JSON.parse(text) : null) as T,
+        etag: response.headers.get("etag"),
+      };
+    }
+    throw this.toError(response.status, text);
+  }
+
+  private toError(status: number, text: string): CliError {
+    let body: unknown;
+    try {
+      body = JSON.parse(text);
+    } catch {
+      body = undefined;
+    }
+    const error = (body as { error?: Record<string, unknown> } | undefined)
+      ?.error;
+    const code =
+      typeof error?.code === "string" ? error.code : `http_${status}`;
+    const message =
+      typeof error?.message === "string"
+        ? error.message
+        : `The API answered ${status}`;
+    const details =
+      error?.details && typeof error.details === "object"
+        ? (error.details as Record<string, unknown>)
+        : null;
+
+    if (status === 409 && code === "approval_required") {
+      const approvalId = String(details?.approvalId ?? "");
+      const url =
+        typeof details?.approvalUrl === "string"
+          ? details.approvalUrl
+          : approvalUrl(
+              this.settings.dashboardUrl,
+              this.credentials.organizationId ?? "",
+              approvalId,
+            );
+      return new CliError(
+        "approval_required",
+        `An owner has to approve this first (${String(details?.kind ?? "approval")}): ${url}`,
+        { approvalId, kind: details?.kind ?? null, approvalUrl: url },
+        2,
+      );
+    }
+    if (status === 401) {
+      return new CliError(
+        "unauthenticated",
+        "The API rejected the API key. Run `okconsent login` with a valid key.",
+        details,
+      );
+    }
+    return new CliError(code, message, details);
+  }
+}

@@ -1,0 +1,11 @@
+node_modules/
+dist/
+coverage/
+.DS_Store
+.env
+.env.*
+
+# Staged npm packages of the release dry run (scripts/open-source.ts)
+/.release/
+# Written temporarily while declaration files are built for a release
+tsconfig.release.json

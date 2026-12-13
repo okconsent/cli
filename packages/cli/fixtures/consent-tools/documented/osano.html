@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Osano Cookie Consent (open source)</title>
+    <link
+      rel="stylesheet"
+      type="text/css"
+      href="https://cdn.jsdelivr.net/npm/cookieconsent@3/build/cookieconsent.min.css"
+    />
+  </head>
+  <body>
+    <h1>Osano Cookie Consent (open source)</h1>
+    <!-- The example from Osano's "JavaScript API" page for Cookie Consent. -->
+    <script src="https://cdn.jsdelivr.net/npm/cookieconsent@3/build/cookieconsent.min.js"></script>
+    <script>
+     window.cookieconsent.initialise({
+      container: document.getElementById("content"),
+      palette:{
+       popup: {background: "#fff"},
+       button: {background: "#aa0000"},
+      },
+      revokable:true,
+      onStatusChange: function(status) {
+       console.log(this.hasConsented() ?
+        'enable cookies' : 'disable cookies');
+      },
+      law: {
+       regionalLaw: false,
+      },
+      location: true,
+     });
+    </script>
+  </body>
+</html>

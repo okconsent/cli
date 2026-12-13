@@ -1,0 +1,347 @@
+import { describe, expect, it } from "vitest";
+import typical from "../../examples/typical.json";
+import { canBeAllowed } from "./holding";
+import {
+  liveConfig,
+  openDetails,
+  providerIsSelfHostedPlaceholder,
+  siteLink,
+  unnamed,
+} from "./placeholders";
+import {
+  addTrackerService,
+  isPlaceholderPurpose,
+  type UnknownTracker,
+} from "./tracker";
+import type { ConfigService, SiteConfig } from "./types";
+import { validateSiteConfig } from "./validate";
+
+const base = (): SiteConfig => {
+  const result = validateSiteConfig(typical);
+  if (!result.ok) throw new Error("the example must be valid");
+  return result.value;
+};
+
+const tracker: UnknownTracker = {
+  id: "tracker:example-analytics.test",
+  confidence: "confirmed",
+  domain: "example-analytics.test",
+  origins: ["https://tracker.example-analytics.test"],
+  cookies: ["fp_visitor"],
+  storageKeys: [],
+  category: "analytics",
+  states: ["first-visit"],
+  evidence: "A request.",
+};
+
+const withTracker = () => addTrackerService(base(), tracker);
+
+const fill = (
+  service: ConfigService,
+  parts: Partial<Record<"provider" | "link" | "purpose", string>>,
+) => {
+  if (parts.provider) service.provider.name = parts.provider;
+  if (parts.link) service.provider.privacyPolicyUrl = parts.link;
+  if (parts.purpose) {
+    for (const text of Object.values(service.disclosure)) {
+      if (text) text.purpose = parts.purpose;
+    }
+  }
+};
+
+describe("placeholders", () => {
+  describe("siteLink", () => {
+    const texts = (): SiteConfig["texts"] => {
+      const config = base();
+      (config.texts.de as { linksMissing?: unknown }).linksMissing = [];
+      return config.texts;
+    };
+
+    it("is a language's own link once it is known", () => {
+      expect(siteLink(texts(), "en", "privacyPolicyUrl")).toBe(
+        "https://www.muster-shop.example/privacy",
+      );
+    });
+
+    it("is the German link while the English one is not known", () => {
+      const all = texts();
+      (all.en as { linksMissing?: unknown }).linksMissing = [
+        "privacyPolicyUrl",
+      ];
+      expect(siteLink(all, "en", "privacyPolicyUrl")).toBe(
+        "https://www.muster-shop.example/datenschutz",
+      );
+      expect(siteLink(all, "en", "imprintUrl")).toBe(
+        "https://www.muster-shop.example/imprint",
+      );
+    });
+
+    it("is the English link where only that one is known", () => {
+      const all = texts();
+      (all.de as { linksMissing?: unknown }).linksMissing = ["imprintUrl"];
+      expect(siteLink(all, "de", "imprintUrl")).toBe(
+        "https://www.muster-shop.example/imprint",
+      );
+    });
+
+    it("is none while no language knows it", () => {
+      const all = texts();
+      (all.de as { linksMissing?: unknown }).linksMissing = ["imprintUrl"];
+      (all.en as { imprintUrl: string }).imprintUrl =
+        "https://example.com/imprint";
+      expect(siteLink(all, "de", "imprintUrl")).toBeNull();
+      expect(siteLink(all, "en", "imprintUrl")).toBeNull();
+    });
+  });
+
+  describe("providerIsSelfHostedPlaceholder", () => {
+    const of = (name: string) =>
+      providerIsSelfHostedPlaceholder({ provider: { name } });
+
+    it("is the catalog's placeholder for the operator of a self-hosted instance", () => {
+      expect(
+        of(
+          "Placeholder: operator of the self-hosted Umami instance (the website operator)",
+        ),
+      ).toBe(true);
+      expect(
+        of(
+          "  placeholder:  Operator of the self-hosted Matomo instance (the website operator); for Matomo Cloud: InnoCraft Limited",
+        ),
+      ).toBe(true);
+    });
+
+    it("is not a placeholder that says no source names the provider", () => {
+      expect(
+        of(
+          "Placeholder: the provider of the Propel Shopify app is not in the sources yet",
+        ),
+      ).toBe(false);
+    });
+
+    it("is not a company, also one the owner named for their own server", () => {
+      expect(of("Muster GmbH")).toBe(false);
+      expect(of("tracker.example.net")).toBe(false);
+    });
+  });
+
+  describe("unnamed", () => {
+    it("is a service added from a finding until its company and purpose are named, whatever its link", () => {
+      const { config, service } = withTracker();
+      const held = config.services.find((s) => s.id === service.id);
+      if (!held) throw new Error("added");
+      const { languages } = config;
+      expect(unnamed(held, languages)).toBe(true);
+      fill(held, {
+        provider: "Example Analytics GmbH",
+        link: "https://example-analytics.test/privacy",
+      });
+      // The editor takes the mark away once company and link are entered:
+      // the purpose that is still ours keeps it unnamed.
+      delete held.detailsMissing;
+      expect(unnamed(held, languages)).toBe(true);
+      fill(held, { purpose: "Counts visits." });
+      expect(unnamed(held, languages)).toBe(false);
+      // Named company and purpose, the site's own policy still its link.
+      const other = withTracker().service;
+      fill(other, { provider: "Example Analytics GmbH", purpose: "Counts." });
+      expect(other.detailsMissing).toBe(true);
+      expect(unnamed(other, languages)).toBe(false);
+    });
+
+    // German removed from the site, its disclosure kept.
+    it("reads the purpose in the site's languages only: one of ours left in a removed language neither holds it nor asks for it", () => {
+      const { config, service } = withTracker();
+      const held = config.services.find((s) => s.id === service.id);
+      if (!held) throw new Error("added");
+      fill(held, {
+        provider: "Example Analytics GmbH",
+        link: "https://example-analytics.test/privacy",
+      });
+      delete held.detailsMissing;
+      config.languages = ["en"];
+      config.defaultLanguage = "en";
+      const english = held.disclosure.en;
+      if (!english) throw new Error("has English");
+      english.purpose = "Counts visits.";
+      expect(isPlaceholderPurpose(held.disclosure.de?.purpose ?? "")).toBe(
+        true,
+      );
+      expect(unnamed(held, config.languages)).toBe(false);
+      expect(
+        liveConfig(config).services.find((s) => s.id === service.id)
+          ?.detailsMissing,
+      ).toBeUndefined();
+      expect(
+        openDetails(config).filter(
+          (detail) =>
+            detail.subject === "service" && detail.serviceId === service.id,
+        ),
+      ).toEqual([]);
+    });
+
+    it("is not a tracker the owner says needs no consent: it is not marked, and the banner lets it run", () => {
+      const { config, service } = withTracker();
+      const held = config.services.find((s) => s.id === service.id);
+      if (!held) throw new Error("added");
+      held.requiresConsent = false;
+      expect(unnamed(held, config.languages)).toBe(false);
+      const live = liveConfig(config).services.find((s) => s.id === service.id);
+      expect(live?.detailsMissing).toBeUndefined();
+      expect(live && canBeAllowed(live)).toBe(true);
+    });
+
+    it("is not a catalog service whose operator is a placeholder", () => {
+      const config = base();
+      const first = config.services[0];
+      if (!first) throw new Error("the example has a service");
+      first.provider.name =
+        "Placeholder: operator of the self-hosted Umami instance (the website operator)";
+      expect(unnamed(first, config.languages)).toBe(false);
+    });
+  });
+
+  describe("liveConfig", () => {
+    it("is the configuration as it is when nothing is a placeholder", () => {
+      expect(liveConfig(base())).toEqual(base());
+    });
+
+    it("marks exactly the services nobody has named", () => {
+      const { config, service } = withTracker();
+      const marked = () =>
+        liveConfig(config)
+          .services.filter((s) => s.detailsMissing)
+          .map((s) => s.id);
+      expect(marked()).toEqual([service.id]);
+      const held = config.services.find((s) => s.id === service.id);
+      if (!held) throw new Error("added");
+      fill(held, { provider: "Example Analytics GmbH", purpose: "Counts." });
+      // Stored, it keeps the mark while its link is the site's own.
+      expect(held.detailsMissing).toBe(true);
+      expect(marked()).toEqual([]);
+    });
+
+    it("gives English the German links, and leaves out links no language knows", () => {
+      const config = base();
+      (config.texts.de as { linksMissing?: unknown }).linksMissing = [
+        "imprintUrl",
+      ];
+      (config.texts.en as { linksMissing?: unknown }).linksMissing = [
+        "privacyPolicyUrl",
+        "imprintUrl",
+      ];
+      const live = liveConfig(config);
+      expect(live.texts.en?.privacyPolicyUrl).toBe(
+        "https://www.muster-shop.example/datenschutz",
+      );
+      expect(live.texts.de?.imprintUrl).toBe("");
+      expect(live.texts.en?.imprintUrl).toBe("");
+      expect(config.texts.en?.imprintUrl).toBe(
+        "https://www.muster-shop.example/imprint",
+      );
+    });
+
+    it("names the company of a service that may run on the owner's server after the service while it is a placeholder, and shows it once the owner names one", () => {
+      const config = base();
+      const first = config.services[0];
+      if (!first) throw new Error("the example has a service");
+      const real = first.provider.name;
+      first.provider.name =
+        "Placeholder: operator of the self-hosted Matomo instance (the website operator)";
+      expect(liveConfig(config).services[0]?.provider.name).toBe(first.name);
+      // The configuration itself keeps it: the setup still asks for it.
+      expect(first.provider.name).toMatch(/^Placeholder/);
+      first.provider.name = "Muster GmbH";
+      expect(liveConfig(config).services[0]?.provider.name).toBe("Muster GmbH");
+      first.provider.name = real;
+      expect(liveConfig(config).services[0]?.provider.name).toBe(real);
+    });
+
+    it("marks a service on the owner's server whose operator nobody has named as the site's operator, and no other", () => {
+      const config = base();
+      const first = config.services[0];
+      if (!first) throw new Error("the example has a service");
+      first.provider.name =
+        "Placeholder: operator of the self-hosted Umami instance (the website operator)";
+      expect(liveConfig(config).services[0]?.provider.siteOperator).toBe(true);
+      // The configuration itself is not marked.
+      expect(first.provider.siteOperator).toBeUndefined();
+      // A named operator keeps its name, unmarked.
+      first.provider.name = "Hofladen GmbH";
+      expect(liveConfig(config).services[0]?.provider).not.toHaveProperty(
+        "siteOperator",
+      );
+      expect(liveConfig(config).services[0]?.provider.name).toBe(
+        "Hofladen GmbH",
+      );
+      // A company no source names is no operator.
+      first.provider.name =
+        "Placeholder: the provider of the Propel Shopify app is not in the sources yet";
+      expect(liveConfig(config).services[0]?.provider).not.toHaveProperty(
+        "siteOperator",
+      );
+    });
+
+    it("names a third party whose company no source names after its service, with no link", () => {
+      const config = base();
+      const first = config.services[0];
+      if (!first) throw new Error("the example has a service");
+      first.name = "Propel (Shopify app)";
+      first.provider = {
+        name: "Placeholder: the provider of the Propel Shopify app is not in the sources yet",
+        privacyPolicyUrl:
+          "https://example.com/placeholder-provider-privacy-policy",
+      };
+      expect(liveConfig(config).services[0]?.provider).toEqual({
+        name: "Propel (Shopify app)",
+        privacyPolicyUrl: "",
+      });
+    });
+
+    it("names the company of a service added from a finding after the service until the owner names one", () => {
+      const { config, service } = withTracker();
+      const live = () =>
+        liveConfig(config).services.find((s) => s.id === service.id);
+      expect(live()?.provider.name).toBe(service.name);
+      const held = config.services.find((s) => s.id === service.id);
+      if (!held) throw new Error("added");
+      fill(held, { provider: "Example Analytics GmbH" });
+      expect(live()?.provider.name).toBe("Example Analytics GmbH");
+    });
+
+    it("leaves out a service's privacy link while it is a placeholder", () => {
+      const { config, service } = withTracker();
+      const live = liveConfig(config);
+      expect(
+        live.services.find((s) => s.id === service.id)?.provider
+          .privacyPolicyUrl,
+      ).toBe("");
+      expect(live.services[0]?.provider.privacyPolicyUrl).toBe(
+        config.services[0]?.provider.privacyPolicyUrl,
+      );
+    });
+
+    it("leaves out a placeholder link's pages in other languages with it, and keeps a real link's", () => {
+      const { config, service } = withTracker();
+      const pages = { de: "https://vendor.example/de/datenschutz" };
+      for (const each of config.services) {
+        each.provider.privacyPolicyUrls = { ...pages };
+      }
+      const live = liveConfig(config);
+      expect(
+        live.services.find((s) => s.id === service.id)?.provider,
+      ).not.toHaveProperty("privacyPolicyUrls");
+      expect(live.services[0]?.provider.privacyPolicyUrls).toEqual(pages);
+    });
+
+    it("validate, and an unknown link does not", () => {
+      const config = structuredClone(typical) as {
+        texts: { de: Record<string, unknown> };
+      };
+      config.texts.de.linksMissing = ["imprintUrl"];
+      expect(validateSiteConfig(config).ok).toBe(true);
+      config.texts.de.linksMissing = ["title"];
+      expect(validateSiteConfig(config).ok).toBe(false);
+    });
+  });
+});

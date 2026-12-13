@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Clean test site</title>
+    <style>
+      body { font-family: system-ui, sans-serif; }
+      html[data-theme="dark"] body { background: #111; color: #eee; }
+    </style>
+    <!-- Functional setting only: the chosen theme stays in localStorage. -->
+    <script>
+      var theme = localStorage.getItem("theme") || "light";
+      localStorage.setItem("theme", theme);
+      document.documentElement.dataset.theme = theme;
+    </script>
+  </head>
+  <body>
+    <main>
+      <h1>Clean test site</h1>
+      <p>No third-party services, no cookies. Only a theme setting in localStorage.</p>
+      <button type="button" id="toggle">Toggle theme</button>
+    </main>
+    <footer>
+      <a href="/privacy">Privacy Policy</a> ·
+      <a href="/legal-notice">Legal notice</a>
+    </footer>
+    <script>
+      document.getElementById("toggle").addEventListener("click", () => {
+        var next = localStorage.getItem("theme") === "dark" ? "light" : "dark";
+        localStorage.setItem("theme", next);
+        document.documentElement.dataset.theme = next;
+      });
+    </script>
+  </body>
+</html>

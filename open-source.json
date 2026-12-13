@@ -1,0 +1,30 @@
+{
+  "$comment": "The open-source units of this repository and the facts their packages share. Read by scripts/open-source.ts.",
+  "copyrightHolder": "Samir Alibabic",
+  "copyrightYear": 2026,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/okconsent/cli.git"
+  },
+  "homepage": "https://github.com/okconsent/cli#readme",
+  "bugs": "https://github.com/okconsent/cli/issues",
+  "units": [
+    {
+      "path": "packages/schema",
+      "kind": "npm",
+      "license": "MIT",
+      "publishApproved": false
+    },
+    {
+      "path": "packages/cli",
+      "kind": "npm",
+      "license": "MIT",
+      "publishApproved": true
+    },
+    {
+      "path": "test-sites",
+      "kind": "fixtures",
+      "license": "MIT"
+    }
+  ]
+}

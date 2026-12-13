@@ -1,0 +1,155 @@
+{
+  "name": "@okconsent/schema",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Zod schemas, types and JSON Schemas for OKConsent: site configuration, catalog entries and consent-tool signatures",
+  "keywords": [
+    "consent",
+    "cookies",
+    "gdpr",
+    "privacy",
+    "schema"
+  ],
+  "license": "MIT",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./consent-tools": "./src/consent-tools/index.ts",
+    "./install-source": "./src/install-source.ts",
+    "./load-catalog": "./src/catalog/load.ts",
+    "./types": "./src/config/types.ts",
+    "./default-texts": "./src/config/default-texts.ts",
+    "./default-theme": "./src/config/default-theme.ts",
+    "./theme-presets": "./src/config/theme-presets.ts",
+    "./contrast": "./src/config/contrast.ts",
+    "./tracker": "./src/config/tracker.ts",
+    "./placeholders": "./src/config/placeholders.ts",
+    "./holding": "./src/config/holding.ts",
+    "./service-name": "./src/config/service-name.ts",
+    "./provider-links": "./src/config/provider-links.ts",
+    "./wildcard": "./src/catalog/wildcard.ts",
+    "./install-order": "./src/install-order.ts",
+    "./consent-signals": "./src/consent-signals.ts",
+    "./hosts": "./src/hosts.ts",
+    "./limits": "./src/limits.ts",
+    "./prose-tables": "./src/prose-tables.ts",
+    "./address-breaks": "./src/address-breaks.ts",
+    "./keep-together": "./src/keep-together.ts",
+    "./fill-in-lines": "./src/fill-in-lines.ts"
+  },
+  "files": [
+    "dist",
+    "json",
+    "examples",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      },
+      "./consent-tools": {
+        "types": "./dist/consent-tools/index.d.ts",
+        "import": "./dist/consent-tools/index.js"
+      },
+      "./types": {
+        "types": "./dist/config/types.d.ts",
+        "import": "./dist/config/types.js"
+      },
+      "./default-texts": {
+        "types": "./dist/config/default-texts.d.ts",
+        "import": "./dist/config/default-texts.js"
+      },
+      "./default-theme": {
+        "types": "./dist/config/default-theme.d.ts",
+        "import": "./dist/config/default-theme.js"
+      },
+      "./theme-presets": {
+        "types": "./dist/config/theme-presets.d.ts",
+        "import": "./dist/config/theme-presets.js"
+      },
+      "./contrast": {
+        "types": "./dist/config/contrast.d.ts",
+        "import": "./dist/config/contrast.js"
+      },
+      "./tracker": {
+        "types": "./dist/config/tracker.d.ts",
+        "import": "./dist/config/tracker.js"
+      },
+      "./placeholders": {
+        "types": "./dist/config/placeholders.d.ts",
+        "import": "./dist/config/placeholders.js"
+      },
+      "./holding": {
+        "types": "./dist/config/holding.d.ts",
+        "import": "./dist/config/holding.js"
+      },
+      "./service-name": {
+        "types": "./dist/config/service-name.d.ts",
+        "import": "./dist/config/service-name.js"
+      },
+      "./provider-links": {
+        "types": "./dist/config/provider-links.d.ts",
+        "import": "./dist/config/provider-links.js"
+      },
+      "./wildcard": {
+        "types": "./dist/catalog/wildcard.d.ts",
+        "import": "./dist/catalog/wildcard.js"
+      },
+      "./install-order": {
+        "types": "./dist/install-order.d.ts",
+        "import": "./dist/install-order.js"
+      },
+      "./consent-signals": {
+        "types": "./dist/consent-signals.d.ts",
+        "import": "./dist/consent-signals.js"
+      },
+      "./hosts": {
+        "types": "./dist/hosts.d.ts",
+        "import": "./dist/hosts.js"
+      },
+      "./limits": {
+        "types": "./dist/limits.d.ts",
+        "import": "./dist/limits.js"
+      },
+      "./prose-tables": {
+        "types": "./dist/prose-tables.d.ts",
+        "import": "./dist/prose-tables.js"
+      },
+      "./address-breaks": {
+        "types": "./dist/address-breaks.d.ts",
+        "import": "./dist/address-breaks.js"
+      },
+      "./keep-together": {
+        "types": "./dist/keep-together.d.ts",
+        "import": "./dist/keep-together.js"
+      },
+      "./fill-in-lines": {
+        "types": "./dist/fill-in-lines.d.ts",
+        "import": "./dist/fill-in-lines.js"
+      },
+      "./site-config.schema.json": "./json/site-config.schema.json",
+      "./catalog-entry.schema.json": "./json/catalog-entry.schema.json"
+    }
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build:json": "bun scripts/build-json-schema.ts && biome format --write json"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11"
+  }
+}
