@@ -107,7 +107,6 @@ export async function legal(runtime: Runtime, args: Args): Promise<Outcome> {
     );
     const lines = [
       `Legal texts of ${siteId}. ${list.reviewNotice.en}`,
-      "They are not legal advice.",
       ...list.documents.map(({ type: name, published, draft }) => {
         const state = published
           ? `published version ${published.version}, ${hostingLine(published.hosting)}`
@@ -175,7 +174,7 @@ export async function legal(runtime: Runtime, args: Args): Promise<Outcome> {
     data: { export: meta, file },
     text: [
       `Wrote ${file} (${type}, ${language}, ${FORMATS[format]}, version ${meta.version}).`,
-      "The text is not legal advice; the clauses are drafts until a lawyer has reviewed them.",
+      meta.reviewNotice?.en ?? "The text is no substitute for legal advice.",
       `Hosted pages: ${hostingLine(meta.hosting)}`,
     ].join("\n"),
   };

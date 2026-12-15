@@ -1,9 +1,11 @@
 # OKConsent CLI
 
-The command line of [OKConsent](https://okconsent.com), consent management for
-websites. With it, a developer or an AI agent adds the consent banner to a
-website's code, scans the site, publishes the banner's configuration and checks
-the result, all from the project's folder.
+The command line of [OKConsent](https://okconsent.com). With it, a developer
+or an AI agent sets up a website's consent banner from the terminal: it
+creates the site, scans it, publishes the banner's configuration and verifies
+the result. It only talks to OKConsent's API and changes none of the
+website's code: you or your agent add the script and change the site's tags,
+as the [setup guides](https://okconsent.com/docs/) describe.
 
 ```sh
 npx --yes @okconsent/cli --help
@@ -19,7 +21,6 @@ with an AI agent: [the quickstart](https://okconsent.com/docs/add-cookie-banner-
 |---|---|
 | [`packages/cli`](https://github.com/okconsent/cli/tree/main/packages/cli) | The command line, published on npm as [`@okconsent/cli`](https://www.npmjs.com/package/@okconsent/cli) |
 | [`packages/schema`](https://github.com/okconsent/cli/tree/main/packages/schema) | The schema of a website's consent configuration and the signatures of other consent tools, built into the command line |
-| [`test-sites`](https://github.com/okconsent/cli/tree/main/test-sites) | Small websites that the command line's tests copy and edit |
 | [`scripts`](https://github.com/okconsent/cli/tree/main/scripts) | The release: building, checking and publishing the package |
 
 ## Work on it
@@ -29,9 +30,11 @@ You need [Bun](https://bun.sh), in the version that `packageManager` in
 
 ```sh
 bun install
-bun run check            # lint, open-source check, audit, typecheck, tests
-bun run release:dry-run  # builds the package as npm would get it; publishes nothing
 ```
+
+Then `bun run check` runs the lint, the open-source check, the audit, the
+typecheck and the tests, and `bun run release:dry-run` builds the package as
+npm would get it and publishes nothing.
 
 How to propose a change is in
 [CONTRIBUTING.md](https://github.com/okconsent/cli/blob/main/CONTRIBUTING.md).

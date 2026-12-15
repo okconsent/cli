@@ -49,7 +49,7 @@ async function latestTrackers(
  * consent, to the draft (made from the published version when there is none).
  * The runtime then holds back its cookie, storage keys and requests until the
  * visitor accepts; an inline tracker's script does not change, a tag in the
- * page's own HTML is converted by `init`. A service the draft
+ * page's own HTML is changed to explicit markup by hand. A service the draft
  * does not have yet needs an owner's approval (exit 2); run it again after.
  */
 export async function service(runtime: Runtime, args: Args): Promise<Outcome> {
@@ -172,13 +172,13 @@ export async function service(runtime: Runtime, args: Args): Promise<Outcome> {
         draft: draftOf(written),
         ...warnings.data,
         placeholders: ["provider", "privacyPolicyUrl", "disclosure"],
-        next: `Run \`${PRODUCT} init\` (it converts a tag of the tracker in the project's files), publish, deploy, and verify again. Tell the owner what was added: ${added.id} (${added.category}), which blocks ${blocks(added)}, and that its provider and purpose are placeholders to fill in (dashboard: Services): until the owner names its company and purpose, the banner does not offer it to visitors, and after that it waits for consent. A cookie the server sets or a request the server makes is out of the runtime's reach: if verify still lists the tracker, tell the owner.`,
+        next: `If the tracker has tags in the page's HTML, change them by hand to OKConsent's explicit markup using the service ID \`${added.id}\`. Then publish, deploy and verify again. Tell the owner what was added: ${added.id} (${added.category}), which blocks ${blocks(added)}, and that its provider and purpose are placeholders to fill in (dashboard: Services): until the owner names its company and purpose, the banner does not offer it to visitors, and after that it waits for consent. A cookie the server sets or a request the server makes is out of the runtime's reach: if verify still lists the tracker, tell the owner.`,
       },
       text: [
         `Added the custom service ${added.id} (${added.category}, needs consent) to draft ${written.number}: it blocks ${blocks(added)}, and the banner offers it to visitors only once the owner has named its company and purpose.`,
         "Its provider, privacy policy link and purpose are placeholders: the owner fills them in under Services in the dashboard.",
         ...warnings.lines,
-        `Next: \`${PRODUCT} init\`, publish, deploy, verify again.`,
+        `Next: change any tracker tags in the page's HTML to explicit markup using \`${added.id}\`, then publish, deploy and verify again.`,
       ].join("\n"),
     };
   }

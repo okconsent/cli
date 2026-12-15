@@ -10,19 +10,15 @@ import {
 } from "../index";
 import { sharedHostPatternsOf } from "./tracker";
 
+/** A site with Google Analytics, Meta Pixel, YouTube and a first-party tracker (`fixtures/tracker-site.json`). */
 const staticConfig = JSON.parse(
   readFileSync(
-    fileURLToPath(
-      new URL(
-        "../../../../test-sites/static/consent.config.json",
-        import.meta.url,
-      ),
-    ),
+    fileURLToPath(new URL("./fixtures/tracker-site.json", import.meta.url)),
     "utf8",
   ),
 );
 
-/** The static test site's configuration without the first-party tracker. */
+/** That configuration without the first-party tracker. */
 function withoutTracker() {
   const parsed = validateSiteConfig({
     ...staticConfig,

@@ -996,8 +996,8 @@ const HOSTING = {
 };
 
 const REVIEW_NOTICE = {
-  de: "Entwurf: Textbausteine nicht anwaltlich geprüft.",
-  en: "Draft clauses, not yet reviewed by a lawyer.",
+  de: "Die Texte entstehen aus eigenen Textbausteinen von OKConsent. Sie sind nicht anwaltlich geprüft und ersetzen keine Rechtsberatung.",
+  en: "The texts are built from OKConsent's own text blocks. They have not been reviewed by a lawyer and are no substitute for legal advice.",
 };
 
 /** The API's answer for the published Impressum, its export without the owner's notices. */
@@ -1247,7 +1247,7 @@ describe("unknown trackers", () => {
     readFileSync(
       join(
         import.meta.dirname,
-        "../../../test-sites/static/consent.config.json",
+        "../../schema/src/config/fixtures/tracker-site.json",
       ),
       "utf8",
     ),

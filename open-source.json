@@ -20,11 +20,6 @@
       "kind": "npm",
       "license": "MIT",
       "publishApproved": true
-    },
-    {
-      "path": "test-sites",
-      "kind": "fixtures",
-      "license": "MIT"
     }
   ]
 }

@@ -16,19 +16,7 @@
   "linter": {
     "enabled": true
   },
-  "overrides": [
-    {
-      "includes": [
-        "test-sites/**/*.html",
-        "test-sites/**/*.astro",
-        "test-sites/**/*.svelte",
-        "packages/cli/fixtures/**/*.html"
-      ],
-      "linter": {
-        "enabled": false
-      }
-    }
-  ],
+  "overrides": [],
   "assist": {
     "actions": {
       "source": {

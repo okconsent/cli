@@ -4,7 +4,6 @@ import { init } from "./commands/init";
 import { legal } from "./commands/legal";
 import { login } from "./commands/login";
 import { publish } from "./commands/publish";
-import { removeTools } from "./commands/remove-tools";
 import { scan } from "./commands/scan";
 import { service } from "./commands/service";
 import { type Args, flag } from "./commands/shared";
@@ -45,26 +44,19 @@ const COMMANDS: Record<string, Command> = {
   },
   init: {
     summary:
-      "Detect the framework, create or link the site, install the script",
+      "Create or link the site and print the script tag to add first in <head>",
     usage:
-      "init [path] [--domain <hostname>] [--name <name>] [--site <id>] [--no-install] [--source <id>]",
+      "init [path] [--domain <hostname>] [--name <name>] [--site <id>] [--source <id>]",
     options: {
       ...SITE,
       domain: { type: "string" },
       name: { type: "string" },
+      // Accepted for scripts written for 0.1.0; `init` never changes the site's files.
       "no-install": { type: "boolean" },
       source: { type: "string" },
     },
     positionals: true,
     run: init,
-  },
-  "remove-tools": {
-    summary:
-      "Remove the existing consent tools init listed (an owner has to approve)",
-    usage: "remove-tools [path] [--site <id>]",
-    options: SITE,
-    positionals: true,
-    run: removeTools,
   },
   scan: {
     summary: "Run a discovery scan and print findings",

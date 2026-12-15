@@ -118,9 +118,8 @@ export const configServiceSchema = z.strictObject({
   /**
    * Set where the platform knows that the service's host tracks visitors: the
    * scan saw it fire a tracker signal, set a cookie or receive a value of the
-   * site's own cookies. Even its images too small for a placeholder stay held
-   * then. The runtime also counts a service as tracking by its category
-   * (`analytics`, `marketing`), its profiling fact and its cookie rules.
+   * site's own cookies. It records what the scan saw: the runtime holds every
+   * image of a held service, its small ones too, whether or not it is set.
    */
   tracks: z.literal(true).optional(),
   /**
@@ -342,11 +341,31 @@ export const consentModeConfigSchema = withDefaults(
   }),
 );
 
+/**
+ * Where the runtime posts consent records. The platform writes it when it
+ * publishes, from its own address: a public one in production, and the local
+ * API's in development and tests (`http://localhost:3000`,
+ * `http://127.0.0.1:4111`), whose host is no domain name and which `url`
+ * therefore refuses. Records are on for every site, so each local
+ * publication carries such an address. Only outside production: the hosted
+ * platform refuses to start in production with a local address for its
+ * records, and every publication writes the endpoint from that setting,
+ * whatever the draft says, so no production configuration carries one.
+ */
+const recordsEndpoint = z
+  .url({
+    protocol: z.regexes.httpProtocol,
+    hostname: new RegExp(
+      `${z.regexes.domain.source}|^(?:localhost|127\\.0\\.0\\.1)$`,
+    ),
+  })
+  .max(CONFIG_LIMITS.url, tooLong(CONFIG_LIMITS.url));
+
 export const recordsSchema = withDefaults(
   z
     .strictObject({
       enabled: z.boolean().default(false),
-      endpoint: url.optional(),
+      endpoint: recordsEndpoint.optional(),
     })
     .superRefine((records, ctx) => {
       if (records.enabled && records.endpoint === undefined) {

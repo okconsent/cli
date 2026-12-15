@@ -1,4 +1,4 @@
-import { cp, mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { run } from "../cli";
@@ -29,27 +29,6 @@ export async function cleanupTempDirs(): Promise<void> {
   await Promise.all(
     temporary.splice(0).map((dir) => rm(dir, { recursive: true, force: true })),
   );
-}
-
-/** Copies a test site to a temporary directory, without installed dependencies. */
-export async function copyTestSite(name: string): Promise<string> {
-  const target = await makeTempDir(`okc-site-${name}-`);
-  await cp(new URL(`../../../../test-sites/${name}`, import.meta.url), target, {
-    recursive: true,
-    filter: (source) => !source.includes("node_modules"),
-  });
-  return target;
-}
-
-/** Copies a consent-tool fixture project (`fixtures/consent-tools/<name>`) to a temporary directory. */
-export async function copyFixture(name: string): Promise<string> {
-  const target = await makeTempDir(`okc-fixture-${name}-`);
-  await cp(
-    new URL(`../../fixtures/consent-tools/${name}`, import.meta.url),
-    target,
-    { recursive: true },
-  );
-  return target;
 }
 
 export interface RunOptions {

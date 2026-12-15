@@ -10,6 +10,9 @@ export const DEFAULT_API_URL = "https://api.okconsent.com";
 export const DEFAULT_CDN_URL = "https://cdn.okconsent.com";
 export const DEFAULT_DASHBOARD_URL = "https://app.okconsent.com";
 
+/** The setup guides: where to add the script and how to change a site's tags, per platform. */
+export const SETUP_GUIDES_URL = "https://okconsent.com/docs/";
+
 /** Environment variables, all prefixed. */
 export const ENV = {
   apiKey: "OKCONSENT_API_KEY",

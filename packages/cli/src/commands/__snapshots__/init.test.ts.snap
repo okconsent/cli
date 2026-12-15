@@ -1,0 +1,55 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`init and the site > creates the site and the project file, and prints the tag to add > first run 1`] = `
+{
+  "changed": true,
+  "command": "init",
+  "consentTools": [],
+  "files": [],
+  "framework": null,
+  "ok": true,
+  "projectFile": {
+    "action": "created",
+    "path": ".okconsent.json",
+  },
+  "scriptUrl": "https://cdn.test/s/site_1.js",
+  "site": {
+    "created": true,
+    "domains": [
+      "example.com",
+    ],
+    "id": "site_1",
+    "name": "Plain site",
+    "status": "draft",
+  },
+  "snippet": "<script src="https://cdn.test/s/site_1.js?src=cli"></script>",
+  "tags": null,
+}
+`;
+
+exports[`init and the site > creates the site and the project file, and prints the tag to add > second run 1`] = `
+{
+  "changed": false,
+  "command": "init",
+  "consentTools": [],
+  "files": [],
+  "framework": null,
+  "ok": true,
+  "projectFile": {
+    "action": "unchanged",
+    "path": ".okconsent.json",
+  },
+  "scriptUrl": "https://cdn.test/s/site_1.js",
+  "site": {
+    "created": false,
+    "domains": [
+      "example.com",
+    ],
+    "id": "site_1",
+    "name": "Plain site",
+    "status": "draft",
+  },
+  "snippet": "<script src="https://cdn.test/s/site_1.js?src=cli"></script>",
+  "tags": null,
+}
+`;

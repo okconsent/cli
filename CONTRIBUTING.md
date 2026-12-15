@@ -1,8 +1,7 @@
 # Contributing
 
 Thank you for helping. This repository holds OKConsent's command line
-(`packages/cli`), the schema built into it (`packages/schema`) and the test
-sites its tests use. Changes land in OKConsent's main repository and are
+(`packages/cli`) and the schema built into it (`packages/schema`). Changes land in OKConsent's main repository and are
 exported here with each release, one commit per release.
 
 ## License of contributions
@@ -19,12 +18,23 @@ You need [Bun](https://bun.sh), in the version that `packageManager` in
 
 ```sh
 bun install
-bun run check            # lint, open-source check, audit, typecheck, tests
-bun run release:dry-run  # builds the package as npm would get it; publishes nothing
 ```
 
-The tests use a local mock server and temporary copies of the test sites; they
-never reach the network.
+Then `bun run check` runs the lint, the open-source check, the audit, the
+typecheck and the tests, and `bun run release:dry-run` builds the package as
+npm would get it and publishes nothing.
+
+The tests use a local mock server; they never reach the network.
+
+To build the command line into `dist/main.js`, which runs on Node.js 20 or
+later, and run it:
+
+```sh
+bun run --cwd packages/cli build
+node packages/cli/dist/main.js --help
+```
+
+To run it without building: `bun packages/cli/src/main.ts --help`.
 
 ## Making a change
 
@@ -33,7 +43,8 @@ never reach the network.
 - One change per pull request, with its tests. `bun run check` passes.
 - Biome formats and lints (`bun run format` fixes most findings). TypeScript
   runs in strict mode.
-- The command line only talks to OKConsent's REST API and edits local files.
+- The command line only talks to OKConsent's REST API; it changes none of a
+  website's files.
   `bun run check:open-source` checks that the code here imports nothing outside
   its own parts.
 - Never put secrets, API keys or personal data in code, tests or fixtures. All
@@ -41,7 +52,7 @@ never reach the network.
 - Do not claim IAB TCF or Google certification anywhere.
 - Pull request titles follow
   [Conventional Commits](https://www.conventionalcommits.org/): `type(scope):
-  summary`, for example `fix(cli): keep the owner's code when init runs twice`.
+  summary`, for example `fix(cli): name the missing domain when init stops`.
   Types: `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `chore`.
 - Say in the pull request what changes for people who use the command line;
   the maintainer writes the changelog entry.
@@ -56,8 +67,8 @@ Versions and changelogs are set in OKConsent's main repository and exported
 here with the release. Maintainers publish a release from this repository with
 the Release workflow (Actions, Release, Run workflow, with **publish** ticked).
 It runs only when started by hand, only on `main`, and waits for the approval
-of the `npm` environment. The first version, 0.1.0, is published by hand by
-the maintainer; every later one by this workflow only.
+of the `npm` environment. Versions 0.1.0 and 0.2.0 are published by hand by
+the maintainer; later ones by this workflow.
 
 ## Security
 

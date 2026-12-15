@@ -24,8 +24,8 @@ text
     "language": "de",
     "publishedAt": "2026-10-23T08:00:00.000Z",
     "reviewNotice": {
-      "de": "Entwurf: Textbausteine nicht anwaltlich geprüft.",
-      "en": "Draft clauses, not yet reviewed by a lawyer.",
+      "de": "Die Texte entstehen aus eigenen Textbausteinen von OKConsent. Sie sind nicht anwaltlich geprüft und ersetzen keine Rechtsberatung.",
+      "en": "The texts are built from OKConsent's own text blocks. They have not been reviewed by a lawyer and are no substitute for legal advice.",
     },
     "reviewStatus": "draft",
     "siteId": "site_1",
@@ -73,8 +73,8 @@ exports[`legal > shows what is published and where it is hosted 1`] = `
     "reasons": [],
   },
   "reviewNotice": {
-    "de": "Entwurf: Textbausteine nicht anwaltlich geprüft.",
-    "en": "Draft clauses, not yet reviewed by a lawyer.",
+    "de": "Die Texte entstehen aus eigenen Textbausteinen von OKConsent. Sie sind nicht anwaltlich geprüft und ersetzen keine Rechtsberatung.",
+    "en": "The texts are built from OKConsent's own text blocks. They have not been reviewed by a lawyer and are no substitute for legal advice.",
   },
   "siteId": "site_1",
 }
@@ -100,8 +100,8 @@ exports[`legal > writes the text to a file with --out 1`] = `
     "language": "de",
     "publishedAt": "2026-10-23T08:00:00.000Z",
     "reviewNotice": {
-      "de": "Entwurf: Textbausteine nicht anwaltlich geprüft.",
-      "en": "Draft clauses, not yet reviewed by a lawyer.",
+      "de": "Die Texte entstehen aus eigenen Textbausteinen von OKConsent. Sie sind nicht anwaltlich geprüft und ersetzen keine Rechtsberatung.",
+      "en": "The texts are built from OKConsent's own text blocks. They have not been reviewed by a lawyer and are no substitute for legal advice.",
     },
     "reviewStatus": "draft",
     "siteId": "site_1",
@@ -452,7 +452,7 @@ exports[`unknown trackers > adds the tracker to the draft as a service that need
     "number": 3,
     "revision": 1,
   },
-  "next": "Run \`okconsent init\` (it converts a tag of the tracker in the project's files), publish, deploy, and verify again. Tell the owner what was added: example-analytics-test (analytics), which blocks cookie fp_visitor, requests to https://tracker.example-analytics.test/*, and that its provider and purpose are placeholders to fill in (dashboard: Services): until the owner names its company and purpose, the banner does not offer it to visitors, and after that it waits for consent. A cookie the server sets or a request the server makes is out of the runtime's reach: if verify still lists the tracker, tell the owner.",
+  "next": "If the tracker has tags in the page's HTML, change them by hand to OKConsent's explicit markup using the service ID \`example-analytics-test\`. Then publish, deploy and verify again. Tell the owner what was added: example-analytics-test (analytics), which blocks cookie fp_visitor, requests to https://tracker.example-analytics.test/*, and that its provider and purpose are placeholders to fill in (dashboard: Services): until the owner names its company and purpose, the banner does not offer it to visitors, and after that it waits for consent. A cookie the server sets or a request the server makes is out of the runtime's reach: if verify still lists the tracker, tell the owner.",
   "ok": true,
   "placeholders": [
     "provider",

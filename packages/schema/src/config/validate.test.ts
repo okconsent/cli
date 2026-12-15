@@ -688,6 +688,34 @@ describe("validateSiteConfig", () => {
     ).toBe(true);
   });
 
+  // Records are on for every site, so a local API's publication carries its
+  // own address: it must stay valid, as a public one does.
+  test("takes a local API's records endpoint, and only an http(s) one", () => {
+    const withEndpoint = (endpoint: string) =>
+      mutate((c) => {
+        c.records = { enabled: true, endpoint };
+      });
+    for (const endpoint of [
+      "http://localhost:3000/v1/records",
+      "http://127.0.0.1:4111/v1/records",
+      "https://api.okconsent.com/v1/records",
+    ]) {
+      expect(validateSiteConfig(withEndpoint(endpoint)).ok, endpoint).toBe(
+        true,
+      );
+    }
+    for (const endpoint of [
+      "javascript:alert(1)",
+      "ftp://api.example.com/v1/records",
+      "http://intranet/v1/records",
+      "http://10.0.0.1/v1/records",
+    ]) {
+      expect(errorsFor(withEndpoint(endpoint))[0]?.path, endpoint).toBe(
+        "records.endpoint",
+      );
+    }
+  });
+
   test("rejects invalid Consent Mode values", () => {
     const errors = errorsFor(
       mutate((c) => {

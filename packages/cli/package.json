@@ -1,9 +1,9 @@
 {
   "name": "@okconsent/cli",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "OKConsent's command line: add, configure and verify cookie consent from a website's project folder",
+  "description": "OKConsent's command line: set up, publish and verify a website's cookie consent through OKConsent's API",
   "keywords": [
     "consent",
     "cookies",

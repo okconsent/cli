@@ -331,9 +331,8 @@ export type HeldTracker = UnknownTracker & {
   shows?: boolean;
   /**
    * Whether the scan saw it track (a tracker signal, a cookie it set, a value
-   * of the site's own cookies it received): its service says so (`tracks`),
-   * and even its small images stay held. Decided by the caller (the API's
-   * `tracksVisitors`).
+   * of the site's own cookies it received): its service says so (`tracks`).
+   * Decided by the caller (the API's `tracksVisitors`).
    */
   tracks?: boolean;
 };

@@ -6,7 +6,7 @@ import type { ComplianceWarning, SiteConfig } from "./types";
 export { contrastRatio, MIN_TEXT_CONTRAST, siteRequiresConsent };
 
 /**
- * Deviations from the compliant defaults (product rule 4) and from readable
+ * Deviations from the compliant defaults and from readable
  * colors, reported as warnings. A site that needs no banner shows none, so it
  * gets no warnings.
  *

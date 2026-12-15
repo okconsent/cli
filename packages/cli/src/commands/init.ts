@@ -1,4 +1,4 @@
-import { readFile, stat } from "node:fs/promises";
+import { stat } from "node:fs/promises";
 import { basename, resolve } from "node:path";
 import {
   INSTALL_SOURCES,
@@ -7,38 +7,23 @@ import {
   scriptTagFor,
   withInstallSource,
 } from "@okconsent/schema/install-source";
-import type { ApiClient, ConfigVersion, Site } from "../api";
-import { PRODUCT, PROJECT_FILE, scriptUrl } from "../defaults";
+import type { ApiClient, Site } from "../api";
 import {
-  type FileConversion,
-  planProject,
-  type SkippedFiles,
-  type TagService,
-  tagServices,
-  writeConversions,
-} from "../init/convert";
-import { detectProject } from "../init/frameworks";
-import { type FileResult, installScript } from "../init/install";
-import {
-  type NextGatePlan,
-  planNextGate,
-  writeNextGate,
-} from "../init/next-gate";
-import { detectConsentTools, toolLines } from "../init/tools";
+  PRODUCT,
+  PROJECT_FILE,
+  SETUP_GUIDES_URL,
+  scriptUrl,
+} from "../defaults";
 import { projectFilePath, readProjectLink, writeProjectLink } from "../project";
 import { CliError, type Outcome, type Runtime } from "../runtime";
 import {
   type Args,
   connect,
-  flag,
   footerLinkLines,
   getSite,
   sitePath,
   text,
 } from "./shared";
-
-const SUPPORTED =
-  "Next.js, Nuxt, SvelteKit, Astro, Remix, Vite, plain HTML and server templates (ERB, PHP, Blade, Twig, Jinja, Handlebars, EJS, Liquid)";
 
 async function listSites(client: ApiClient): Promise<Site[]> {
   const sites: Site[] = [];
@@ -49,17 +34,6 @@ async function listSites(client: ApiClient): Promise<Site[]> {
     });
     sites.push(...page.sites);
     if (page.sites.length < 100) return sites;
-  }
-}
-
-async function packageName(root: string): Promise<string | undefined> {
-  try {
-    const manifest = JSON.parse(
-      await readFile(resolve(root, "package.json"), "utf8"),
-    ) as { name?: unknown };
-    return typeof manifest.name === "string" ? manifest.name : undefined;
-  } catch {
-    return undefined;
   }
 }
 
@@ -128,154 +102,29 @@ async function resolveSite(
     site.domains.includes(domain),
   );
   if (existing) return { site: existing, created: false };
-  const name =
-    text(args, "name") ?? (await packageName(root)) ?? basename(root);
   const site = await client.post<Site>("/sites", {
-    name,
+    name: text(args, "name") ?? basename(root),
     domains: [domain],
     source,
   });
   return { site, created: true };
 }
 
-/** Where the services that need consent come from: the draft, else the published version. */
-async function siteServices(
-  client: ApiClient,
-  site: Site,
-): Promise<{ source: "draft" | "published" | "none"; services: TagService[] }> {
-  const draft = await client.getOptional<ConfigVersion>(
-    `${sitePath(site.id)}/draft`,
-  );
-  const fromDraft = tagServices(draft?.config);
-  if (fromDraft.length > 0) return { source: "draft", services: fromDraft };
-  if (site.currentPublishedVersion !== null) {
-    const published = await client.getOptional<ConfigVersion>(
-      `${sitePath(site.id)}/versions/${site.currentPublishedVersion}`,
-    );
-    const services = tagServices(published?.config);
-    if (services.length > 0) return { source: "published", services };
-  }
-  return { source: "none", services: [] };
-}
-
-/** The files the conversions changed and the gate generated, as `files` lists them. */
-function withConversions(
-  files: FileResult[],
-  conversions: FileConversion[],
-  generated: NextGatePlan["generated"] = [],
-): FileResult[] {
-  const merged = files.map((file) => ({ ...file }));
-  for (const { path, converted } of conversions) {
-    if (converted.length === 0) continue;
-    const known = merged.find((file) => file.path === path);
-    if (!known) merged.push({ path, action: "edited" });
-    else if (known.action === "unchanged") known.action = "edited";
-  }
-  for (const { path } of generated) merged.push({ path, action: "created" });
-  return merged;
-}
-
-const ELEMENTS = {
-  script: "<script>",
-  iframe: "<iframe>",
-  img: "<img>",
-  stylesheet: '<link rel="stylesheet">',
-  Script: "<Script> in a <ConsentGate>",
-  GoogleTagManager: "<GoogleTagManager> in a <ConsentGate>",
-  GoogleAnalytics: "<GoogleAnalytics> in a <ConsentGate>",
-} as const;
-
-const SKIPPED = {
-  "third-party": "third-party code (WordPress plugins)",
-  minified: "minified bundles",
-  test: "tests and fixtures",
-} as const;
-
-const NOTHING_SKIPPED: SkippedFiles = {
-  "third-party": 0,
-  minified: 0,
-  test: 0,
-};
-
-/** Converted tags load only once a published runtime knows their services. */
-const deployAfterPublish = (
-  source: "draft" | "published" | "none",
-  conversions: FileConversion[],
-) =>
-  source === "draft" && conversions.some((file) => file.converted.length > 0);
-
-function tagLines(
-  source: "draft" | "published" | "none",
-  conversions: FileConversion[],
-  skipped: SkippedFiles,
-): string[] {
-  const converted = conversions.flatMap((file) => file.converted);
-  const left = conversions.flatMap((file) => file.notConverted);
-  const lines: string[] = [];
-  if (source === "none") {
-    lines.push(
-      `Tags of services that need consent were not converted: the site has no configuration yet. Create the draft (\`${PRODUCT} scan --create-draft\`) and run \`${PRODUCT} init\` again; it repeats nothing it did.`,
-    );
-  }
-  if (converted.length > 0) {
-    lines.push(
-      "Converted to explicit markup, so the browser requests nothing from these services before consent:",
-      ...converted.map(
-        (tag) =>
-          `  ${tag.file}:${tag.line}  ${ELEMENTS[tag.element]} ${tag.url}  (${tag.services.join(", ")})`,
-      ),
-    );
-  }
-  if (deployAfterPublish(source, conversions)) {
-    lines.push(
-      `These services come from the draft. The converted tags load only once a published runtime knows them, so deploy these changes only once the publish is live (\`${PRODUCT} publish\`; an owner has to approve). Deployed earlier, the converted tags stay blocked.`,
-    );
-  }
-  if (left.length > 0) {
-    lines.push(
-      "Tags of services that need consent left as they are (the browser requests them before consent until they are fixed; see the skill step for tags init cannot reach):",
-      ...left.map(
-        (tag) =>
-          `  ${tag.file}:${tag.line}  <${tag.element}> ${tag.url}${tag.services.length > 0 ? `  (${tag.services.join(", ")})` : ""}: ${tag.detail}`,
-      ),
-    );
-  }
-  const skippedNote = (Object.keys(SKIPPED) as Array<keyof SkippedFiles>)
-    .filter((reason) => skipped[reason] > 0)
-    .map((reason) => `${skipped[reason]} of ${SKIPPED[reason]}`);
-  if (skippedNote.length > 0) {
-    lines.push(`Files not read: ${skippedNote.join(", ")}.`);
-  }
-  return lines;
-}
-
 /**
- * Detects the framework, creates or links the site, records the link in the
- * project file and puts the site script first in `<head>`. It also turns the
- * tags of services that need consent (those of the site's draft, else its
- * published configuration) into explicit markup, which the browser does not
- * request before consent; tags it is unsure about are listed, not changed.
- * Safe to repeat.
- * With `--no-install` it stops after the link: no page is read or edited
- * (`package.json` is read for the default site name), so it also works for
- * hosted platforms and before the placement is chosen.
+ * Creates or links the site, records the link in the project file and prints
+ * the script tag to add as the first element of `<head>`. It reads and changes
+ * none of the site's files: the agent or the developer adds the script and
+ * changes the site's tags, as the setup guides describe. Safe to repeat.
+ * `--no-install` is accepted and changes nothing: this is all `init` does.
  */
 export async function init(runtime: Runtime, args: Args): Promise<Outcome> {
   const root = resolve(runtime.cwd, args.positionals[0] ?? ".");
-  const install = !flag(args, "no-install");
   const source = installSource(args);
-  if (!install && !(await stat(root).catch(() => null))?.isDirectory()) {
+  if (!(await stat(root).catch(() => null))?.isDirectory()) {
     // Before anything is created: the project file has nowhere to go.
     throw new CliError("path_not_found", `${root} is not a directory.`, {
       path: root,
     });
-  }
-  const detection = install ? await detectProject(root) : null;
-  if (install && !detection) {
-    throw new CliError(
-      "unsupported_project",
-      `Found no page with a <head> in ${root}. Supported: ${SUPPORTED}. For anything else, add the script as the first element of <head> yourself, or run \`${PRODUCT} init --no-install\` to create or link the site only.`,
-    );
   }
 
   const { client, settings, credentials } = await connect(runtime, args);
@@ -293,9 +142,9 @@ export async function init(runtime: Runtime, args: Args): Promise<Outcome> {
     link?.siteId,
     source,
   );
-  // Before any file is written: a site paused after a downgrade is not served,
-  // so the API gives no install code (`site_paused`) and nothing goes on its
-  // pages. The answer also says whether its banner needs the footer link.
+  // Before the project file is written: a site paused after a downgrade is not
+  // served, so the API gives no install code (`site_paused`). The answer also
+  // says whether its banner needs the footer link.
   const installAnswer = created
     ? undefined
     : await client.get<{ footerLinkWarning?: string }>(
@@ -306,65 +155,24 @@ export async function init(runtime: Runtime, args: Args): Promise<Outcome> {
 
   const url = scriptUrl(settings.cdnUrl, site.id);
   // What goes into the pages carries the install source; `scriptUrl` stays the stable address.
-  const tagUrl = withInstallSource(url, source);
+  const snippet = scriptTagFor(withInstallSource(url, source));
   const projectFile = await writeProjectLink(root, {
     organizationId: credentials.organizationId,
     siteId: site.id,
   });
-  const installed = detection
-    ? await installScript(root, detection, site.id, tagUrl)
-    : [];
-  const configuration = detection
-    ? await siteServices(client, site)
-    : { source: "none" as const, services: [] };
-  // The Next.js gate first: its wrapped tags are then not "left" by the conversion.
-  const gate = detection
-    ? await planNextGate(root, detection, configuration.services)
-    : null;
-  if (gate) await writeNextGate(root, gate);
-  const project = detection
-    ? await planProject(root, configuration.services, {
-        // The gate wraps or lists every next/script `<Script>`; not twice.
-        scriptComponents:
-          detection?.framework === "next-app" ? "skip" : "report",
-      })
-    : null;
-  const skipped = project?.skipped ?? NOTHING_SKIPPED;
-  const conversions = [...(gate?.edits ?? []), ...(project?.files ?? [])];
-  await writeConversions(root, conversions);
-  const files = withConversions(installed, conversions, gate?.generated);
-  const consentTools = detection ? await detectConsentTools(root) : [];
-
-  const changed =
-    created ||
-    projectFile !== "unchanged" ||
-    files.some((file) => file.action !== "unchanged");
+  const changed = created || projectFile !== "unchanged";
   const lines = [
-    detection ? `Detected ${detection.label}.` : "",
     `${created ? "Created" : "Linked"} site "${site.name}" (${site.id}).`,
-    ...files.map((file) => `${file.action.padEnd(9)} ${file.path}`),
     `${projectFile.padEnd(9)} ${PROJECT_FILE}`,
-    ...(detection ? tagLines(configuration.source, conversions, skipped) : []),
-    detection
-      ? ""
-      : `Script not inserted (--no-install). Add <script src="${tagUrl}"></script> as the first element of <head>, without async or defer.`,
-    detection && !changed
-      ? "Nothing to change: the script is already installed."
-      : "",
+    `Add ${snippet} as the first element of <head> on every page, without async or defer.`,
     `The script is served from ${url} after the site is published (\`${PRODUCT} publish\`; an owner has to approve).`,
     ...footerLink.lines,
-  ].filter((line) => line !== "");
-  if (consentTools.length > 0) {
-    lines.push(
-      "Existing consent tools found; remove them so visitors never see two banners. Nothing was removed:",
-      ...toolLines(consentTools),
-      `\`${PRODUCT} remove-tools\` applies the automatic edits once an owner approved; the guide has the steps for WordPress and Google Tag Manager.`,
-    );
-  }
+    `Where to add it, and how to change the tags of services that need consent: ${SETUP_GUIDES_URL}`,
+  ];
 
   return {
     data: {
-      framework: detection?.framework ?? null,
+      framework: null,
       site: {
         id: site.id,
         name: site.name,
@@ -373,23 +181,12 @@ export async function init(runtime: Runtime, args: Args): Promise<Outcome> {
         created,
       },
       scriptUrl: url,
-      snippet: scriptTagFor(tagUrl),
-      files,
+      snippet,
+      files: [],
       projectFile: { path: PROJECT_FILE, action: projectFile },
-      tags: detection
-        ? {
-            configuration: configuration.source,
-            converted: conversions.flatMap((file) => file.converted),
-            notConverted: conversions.flatMap((file) => file.notConverted),
-            deployAfterPublish: deployAfterPublish(
-              configuration.source,
-              conversions,
-            ),
-            skipped,
-          }
-        : null,
+      tags: null,
       changed,
-      consentTools,
+      consentTools: [],
       ...footerLink.data,
     },
     text: lines.join("\n"),
