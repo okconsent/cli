@@ -2,11 +2,14 @@ import { describe, expect, it } from "vitest";
 import typical from "../../examples/typical.json";
 import { canBeAllowed } from "./holding";
 import {
+  type HostedLinks,
+  hostedLink,
   liveConfig,
   openDetails,
   providerIsSelfHostedPlaceholder,
   siteLink,
   unnamed,
+  withHostedLinks,
 } from "./placeholders";
 import {
   addTrackerService,
@@ -91,6 +94,109 @@ describe("placeholders", () => {
         "https://example.com/imprint";
       expect(siteLink(all, "de", "imprintUrl")).toBeNull();
       expect(siteLink(all, "en", "imprintUrl")).toBeNull();
+    });
+  });
+
+  describe("hostedLink and withHostedLinks", () => {
+    const policy = {
+      de: "https://cdn.test/l/s1/privacy-policy.de.html",
+      en: "https://cdn.test/l/s1/privacy-policy.en.html",
+    };
+    const hosted: HostedLinks = {
+      privacyPolicyUrl: policy,
+      imprintUrl: {
+        de: "https://cdn.test/l/s1/impressum.de.html",
+        en: "https://cdn.test/l/s1/impressum.en.html",
+      },
+    };
+    /** Both languages' links still the guesses a new site starts with. */
+    const guessed = (): SiteConfig => {
+      const config = base();
+      for (const texts of Object.values(config.texts)) {
+        if (texts) texts.linksMissing = ["privacyPolicyUrl", "imprintUrl"];
+      }
+      return config;
+    };
+
+    it("links the hosted page in each language where the owner has no link", () => {
+      const config = guessed();
+      expect(hostedLink(config.texts, "de", "imprintUrl", hosted)).toBe(
+        "https://cdn.test/l/s1/impressum.de.html",
+      );
+      expect(hostedLink(config.texts, "en", "privacyPolicyUrl", hosted)).toBe(
+        "https://cdn.test/l/s1/privacy-policy.en.html",
+      );
+    });
+
+    it("keeps the owner's own link, also one known only in German", () => {
+      const config = guessed();
+      if (config.texts.de) config.texts.de.linksMissing = ["imprintUrl"];
+      expect(
+        hostedLink(config.texts, "en", "privacyPolicyUrl", hosted),
+      ).toBeNull();
+      expect(withHostedLinks(config, hosted).texts.en?.privacyPolicyUrl).toBe(
+        "https://www.muster-shop.example/privacy",
+      );
+      expect(
+        liveConfig(withHostedLinks(config, hosted)).texts.en?.privacyPolicyUrl,
+      ).toBe("https://www.muster-shop.example/datenschutz");
+    });
+
+    it("is none without a hosted page of that text", () => {
+      const config = guessed();
+      expect(
+        hostedLink(config.texts, "de", "imprintUrl", {
+          privacyPolicyUrl: policy,
+        }),
+      ).toBeNull();
+    });
+
+    it("keeps a tracker's stand-in privacy link a placeholder, which no banner shows", () => {
+      const { config, service: added } = addTrackerService(guessed(), tracker);
+      // It starts with the site's privacy policy as its provider's link.
+      expect(added.provider.privacyPolicyUrl).toBe(
+        "https://www.muster-shop.example/datenschutz",
+      );
+      const open = (details: ReturnType<typeof openDetails>) =>
+        details.filter(
+          (detail) =>
+            detail.subject === "service" && detail.field === "privacyLink",
+        );
+      expect(open(openDetails(config))).toHaveLength(1);
+      const view = withHostedLinks(config, hosted);
+      expect(open(openDetails(view))).toHaveLength(1);
+      const delivered = liveConfig(view).services.find(
+        (service) => service.id === added.id,
+      );
+      expect(delivered?.provider.privacyPolicyUrl).toBe("");
+      // The stored one is untouched.
+      expect(
+        config.services.find((service) => service.id === added.id)?.provider
+          .privacyPolicyUrl,
+      ).toBe("https://www.muster-shop.example/datenschutz");
+    });
+
+    it("asks only for the text OKConsent does not host, and the banner links the hosted one", () => {
+      const config = withHostedLinks(guessed(), {
+        privacyPolicyUrl: policy,
+      });
+      expect(openDetails(config)).toEqual([
+        { subject: "site", field: "imprint" },
+      ]);
+      const live = liveConfig(config);
+      expect(live.texts.en?.privacyPolicyUrl).toBe(
+        "https://cdn.test/l/s1/privacy-policy.en.html",
+      );
+      expect(live.texts.en?.imprintUrl).toBe("");
+    });
+
+    it("leaves the stored configuration as it is", () => {
+      const stored = guessed();
+      const before = structuredClone(stored);
+      const view = withHostedLinks(stored, hosted);
+      expect(stored).toEqual(before);
+      expect(view.texts.de?.linksMissing).toBeUndefined();
+      expect(withHostedLinks(stored, {})).toBe(stored);
     });
   });
 

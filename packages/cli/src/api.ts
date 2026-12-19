@@ -92,6 +92,32 @@ export interface ConfigVersion {
   footerLinkWarning?: string;
 }
 
+/** `GET …/sites/{siteId}/waiting` and `409 owner_decisions_pending` details. */
+export interface OwnerWaits {
+  siteId?: string;
+  language: "de" | "en";
+  waiting: boolean;
+  items: { id: string; name: string; sentence: string; url: string }[];
+  approvals: {
+    id: string;
+    kind: string;
+    createdAt: string;
+    sentence: string;
+    url: string;
+  }[];
+  details: { sentence: string; url: string } | null;
+  publish: { sentence: string; url: string } | null;
+  held: { id: string; name: string; category: string; url: string }[];
+  state: {
+    draft: number | null;
+    liveVersion: number | null;
+    publication: { version: number; status: Bundle["status"] } | null;
+    next: "owner" | "publish" | "draft" | "none";
+    publishGoesLive: boolean;
+  };
+  overviewUrl: string;
+}
+
 export interface Approval {
   id: string;
   siteId: string;

@@ -1,5 +1,5 @@
 import { stat } from "node:fs/promises";
-import { basename, resolve } from "node:path";
+import { resolve } from "node:path";
 import {
   INSTALL_SOURCES,
   type InstallSource,
@@ -103,7 +103,6 @@ async function resolveSite(
   );
   if (existing) return { site: existing, created: false };
   const site = await client.post<Site>("/sites", {
-    name: text(args, "name") ?? basename(root),
     domains: [domain],
     source,
   });
@@ -115,7 +114,8 @@ async function resolveSite(
  * the script tag to add as the first element of `<head>`. It reads and changes
  * none of the site's files: the agent or the developer adds the script and
  * changes the site's tags, as the setup guides describe. Safe to repeat.
- * `--no-install` is accepted and changes nothing: this is all `init` does.
+ * `--no-install` and `--name` are accepted and change nothing: this is all
+ * `init` does.
  */
 export async function init(runtime: Runtime, args: Args): Promise<Outcome> {
   const root = resolve(runtime.cwd, args.positionals[0] ?? ".");

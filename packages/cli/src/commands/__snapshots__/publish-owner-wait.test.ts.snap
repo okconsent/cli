@@ -1,0 +1,177 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`publish waits for the owner > answers at once with --no-wait, the CLI's message and the command without --no-wait 1`] = `
+{
+  "command": "publish",
+  "error": {
+    "code": "owner_decisions_pending",
+    "details": {
+      "approvals": [
+        {
+          "createdAt": "2026-01-01T00:00:00.000Z",
+          "id": "apr_1",
+          "kind": "remove-tool",
+          "sentence": "Approve or decline removing your old cookie banner.",
+          "url": "https://app.test/organizations/org_1/approvals/apr_1",
+        },
+      ],
+      "details": {
+        "sentence": "Under “Details for your banner”, fill in what your banner still lacks.",
+        "url": "https://app.test/organizations/org_1/sites/site_1?task=details#next",
+      },
+      "held": [],
+      "items": [
+        {
+          "id": "item_tracker",
+          "name": "tracker.example",
+          "sentence": "Decide whether tracker.example waits for consent.",
+          "url": "https://app.test/organizations/org_1/sites/site_1?task=item%3Ahost%3Atracker.example#next",
+        },
+      ],
+      "language": "en",
+      "next": "npx --yes @okconsent/cli publish --site site_1 --version 3 --links-sent --json",
+      "overviewUrl": "https://app.test/organizations/org_1/sites/site_1",
+      "publish": null,
+      "siteId": "site_1",
+      "state": {
+        "draft": 3,
+        "liveVersion": null,
+        "next": "owner",
+        "publication": null,
+        "publishGoesLive": false,
+      },
+      "waiting": true,
+    },
+    "message": "The owner has to decide in the dashboard, then make the banner available once. Send them each link below once, with its sentence, and tell them to choose „Banner bereitstellen“ (“Make the banner available”) on the overview after their last answer. Then run \`npx --yes @okconsent/cli publish --site site_1 --version 3 --links-sent --json\`: it waits until they have published and ends with exit 0 when the banner is live.
+- Decide whether tracker.example waits for consent. https://app.test/organizations/org_1/sites/site_1?task=item%3Ahost%3Atracker.example#next
+- Approve or decline removing your old cookie banner. https://app.test/organizations/org_1/approvals/apr_1
+- Under “Details for your banner”, fill in what your banner still lacks. https://app.test/organizations/org_1/sites/site_1?task=details#next",
+  },
+  "ok": false,
+}
+`;
+
+exports[`publish waits for the owner > ends with exit 1 after 90 s of waiting, with the command to run again 1`] = `
+{
+  "command": "publish",
+  "error": {
+    "code": "owner_decisions_pending",
+    "details": {
+      "approvals": [],
+      "details": null,
+      "held": [],
+      "items": [
+        {
+          "id": "item_tracker",
+          "name": "tracker.example",
+          "sentence": "Decide whether tracker.example waits for consent.",
+          "url": "https://app.test/organizations/org_1/sites/site_1?task=item%3Ahost%3Atracker.example#next",
+        },
+      ],
+      "language": "en",
+      "next": "npx --yes @okconsent/cli publish --site site_1 --version 3 --links-sent --json",
+      "overviewUrl": "https://app.test/organizations/org_1/sites/site_1",
+      "publish": null,
+      "siteId": "site_1",
+      "state": {
+        "draft": 3,
+        "liveVersion": null,
+        "next": "owner",
+        "publication": null,
+        "publishGoesLive": false,
+      },
+      "waiting": true,
+    },
+    "message": "Still waiting for the owner after 90 s. The owner has to decide in the dashboard, then make the banner available once. Send them each link below once, with its sentence, and tell them to choose „Banner bereitstellen“ (“Make the banner available”) on the overview after their last answer. Then run \`npx --yes @okconsent/cli publish --site site_1 --version 3 --links-sent --json\`: it waits until they have published and ends with exit 0 when the banner is live. If you sent them the links already, do not send them again. Run it again while it answers this, for up to about 30 minutes in all; then tell the owner you carry on once they say so.
+- Decide whether tracker.example waits for consent. https://app.test/organizations/org_1/sites/site_1?task=item%3Ahost%3Atracker.example#next",
+  },
+  "ok": false,
+}
+`;
+
+exports[`publish waits for the owner > exits 0 with the owner's live publication when publish runs again without a draft 1`] = `
+{
+  "bundle": {
+    "error": null,
+    "id": "bun_1",
+    "kind": "publish",
+    "liveAt": "2026-01-02T00:00:20.000Z",
+    "number": 1,
+    "path": "b/site_1/0123456789abcdef.js",
+    "revision": 4,
+    "status": "live",
+    "version": 3,
+    "warning": null,
+  },
+  "command": "publish",
+  "ok": true,
+  "scriptUrl": "https://cdn.test/s/site_1.js",
+  "site": {
+    "id": "site_1",
+    "publishedVersion": 3,
+    "status": "live",
+  },
+  "version": {
+    "number": 3,
+    "revision": 4,
+  },
+}
+`;
+
+exports[`publish waits for the owner > says a pending owner publication is published with its bundle pending, never live 1`] = `
+{
+  "bundle": {
+    "error": null,
+    "id": "bun_1",
+    "kind": "publish",
+    "liveAt": null,
+    "number": 1,
+    "path": null,
+    "revision": 4,
+    "status": "pending",
+    "version": 3,
+    "warning": null,
+  },
+  "command": "publish",
+  "ok": true,
+  "scriptUrl": "https://cdn.test/s/site_1.js",
+  "site": {
+    "id": "site_1",
+    "publishedVersion": null,
+    "status": "draft",
+  },
+  "version": {
+    "number": 3,
+    "revision": 4,
+  },
+}
+`;
+
+exports[`publish waits for the owner > writes the owner's links before the first sleep and reports their live publication 1`] = `
+{
+  "bundle": {
+    "error": null,
+    "id": "bun_1",
+    "kind": "publish",
+    "liveAt": "2026-01-02T00:00:20.000Z",
+    "number": 1,
+    "path": "b/site_1/0123456789abcdef.js",
+    "revision": 4,
+    "status": "live",
+    "version": 3,
+    "warning": null,
+  },
+  "command": "publish",
+  "ok": true,
+  "scriptUrl": "https://cdn.test/s/site_1.js",
+  "site": {
+    "id": "site_1",
+    "publishedVersion": 3,
+    "status": "live",
+  },
+  "version": {
+    "number": 3,
+    "revision": 4,
+  },
+}
+`;

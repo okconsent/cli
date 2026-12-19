@@ -29,6 +29,12 @@ export interface CatalogFixture {
     /** Cookie names it sets. Must be detected and cleaned up. */
     cookies?: string[];
     /**
+     * Cookie names it sets only on its own domain, from its frame or its
+     * server (Vimeo's `vuid` on `.vimeo.com`). Must be detected, and no
+     * cleanup rule may name them: no page of the site can delete them.
+     */
+    vendorCookies?: string[];
+    /**
      * Storage keys it writes. Must be detected and cleaned up; by a hosted
      * platform's held part, which cannot detect one, blocked and cleaned up.
      */
@@ -95,6 +101,14 @@ export function fixtureCoverageProblems(
   for (const name of samples.globals ?? []) {
     if (!entry.detect.globals.includes(name)) {
       problems.push(`global not detected: ${name}`);
+    }
+  }
+  for (const name of samples.vendorCookies ?? []) {
+    if (!any(entry.detect.cookies, name)) {
+      problems.push(`cookie not detected: ${name}`);
+    }
+    if (any(entry.cleanup.cookies, name)) {
+      problems.push(`cookie of the vendor's own domain cleaned up: ${name}`);
     }
   }
   return problems;

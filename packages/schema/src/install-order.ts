@@ -21,7 +21,48 @@ export interface ScriptBefore {
   src?: string | null | undefined;
   /** An inline script's text. */
   text?: string | null | undefined;
+  /** Its `type` attribute; none or empty for a classic script. */
+  type?: string | null | undefined;
 }
+
+/**
+ * The JavaScript MIME types: a script element of one of them, whole and in any
+ * case, is a classic script (the HTML standard's "prepare the script element",
+ * with the list of the MIME Sniffing standard). The one list: the skill's
+ * `check-install.mjs`, which cannot import it, holds a copy a test compares.
+ */
+export const JAVASCRIPT_TYPES: ReadonlySet<string> = new Set([
+  "application/ecmascript",
+  "application/javascript",
+  "application/x-ecmascript",
+  "application/x-javascript",
+  "text/ecmascript",
+  "text/javascript",
+  "text/javascript1.0",
+  "text/javascript1.1",
+  "text/javascript1.2",
+  "text/javascript1.3",
+  "text/javascript1.4",
+  "text/javascript1.5",
+  "text/jscript",
+  "text/livescript",
+  "text/x-ecmascript",
+  "text/x-javascript",
+]);
+
+/**
+ * Whether the browser runs a script element of this type as code: a classic
+ * script (no type, an exactly empty one, or a JavaScript MIME type) or a
+ * module. Any other type is trimmed and must match, so a blank one (" ") runs
+ * nothing, as an import map, `application/json`, `application/ld+json`,
+ * speculation rules, a template such as `text/javascript-template`, or a
+ * script our markup holds back (`text/plain`) do not.
+ */
+export const runsCode = ({ type }: Pick<ScriptBefore, "type">): boolean => {
+  if (type === undefined || type === null || type === "") return true;
+  const name = type.trim().toLowerCase();
+  return name === "module" || JAVASCRIPT_TYPES.has(name);
+};
 
 /**
  * Jimdo Creator's own files above the code of Edit Head, each by its name and
@@ -102,12 +143,14 @@ export const platformFile = (
 
 /**
  * Whether a script that stands before ours in the document makes ours not
- * first: every one does, except a platform's own scripts named above, which
- * no site can move. `before`: all the scripts that stand there.
+ * first: every one that runs code does, except a platform's own scripts named
+ * above, which no site can move. A data block (an import map, JSON) runs
+ * nothing, so it never does. `before`: all the scripts that stand there.
  */
 export const countsBeforeOurs = (
   script: ScriptBefore,
   before: readonly ScriptBefore[],
 ): boolean =>
+  runsCode(script) &&
   script.dataset?.sourceAttribution !== SHOPIFY_EXIT_INTERSTITIAL &&
   !(namedByJimdo(script) && onJimdo(before));

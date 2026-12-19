@@ -38,6 +38,8 @@ export interface RunOptions {
   env?: Record<string, string | undefined>;
   answers?: string[];
   sleeps?: number[];
+  /** Called on each fake sleep, after it was recorded, with the output so far. */
+  onSleep?: (ms: number, output: { stdout: string; stderr: string }) => void;
 }
 
 /** Runs the CLI against the mock API, with the key and addresses the tests share. */
@@ -62,6 +64,7 @@ export async function runCli(
     fetch,
     sleep: async (ms) => {
       options.sleeps?.push(ms);
+      options.onSleep?.(ms, { stdout, stderr });
     },
     pollIntervalMs: 1000,
     stdout: (text) => {

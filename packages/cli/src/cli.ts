@@ -45,11 +45,11 @@ const COMMANDS: Record<string, Command> = {
   init: {
     summary:
       "Create or link the site and print the script tag to add first in <head>",
-    usage:
-      "init [path] [--domain <hostname>] [--name <name>] [--site <id>] [--source <id>]",
+    usage: "init [path] [--domain <hostname>] [--site <id>] [--source <id>]",
     options: {
       ...SITE,
       domain: { type: "string" },
+      // Accepted for scripts written for 0.2.0 and earlier; a new site is named by its first domain.
       name: { type: "string" },
       // Accepted for scripts written for 0.1.0; `init` never changes the site's files.
       "no-install": { type: "boolean" },
@@ -102,12 +102,13 @@ const COMMANDS: Record<string, Command> = {
   publish: {
     summary:
       "Publish the current draft and wait until its bundle is live (an owner has to approve)",
-    usage: "publish [--version <n>] [--no-wait] [--timeout <s>]",
+    usage: "publish [--version <n>] [--no-wait] [--timeout <s>] [--links-sent]",
     options: {
       ...SITE,
       ...TIMEOUT,
       version: { type: "string" },
       "no-wait": { type: "boolean" },
+      "links-sent": { type: "boolean" },
     },
     positionals: false,
     run: publish,

@@ -280,6 +280,42 @@ describe("countsBeforeOurs", () => {
     expect(counting([attributed("shopify.exit_interstitial")])).toEqual([]);
   });
 
+  test("a data block runs no code and does not count: Nuxt's import map, JSON, speculation rules, a script our markup holds back", () => {
+    const data = [
+      "importmap",
+      "application/json",
+      "application/ld+json",
+      "speculationrules",
+      "text/plain",
+      " ImportMap ",
+      // Look-alikes of a JavaScript type, which only the whole type is.
+      "text/javascript-template",
+      "text/x-javascript-template",
+      "text/ecmascript-6",
+      // Only an exactly empty type is classic; a blank one runs nothing.
+      " ",
+    ].map((type): ScriptBefore => ({ type, text: "{}" }));
+    expect(counting(data)).toEqual([]);
+  });
+
+  test("a script the browser runs counts, whatever its type is written as", () => {
+    const code = [
+      undefined,
+      null,
+      "",
+      "text/javascript",
+      "application/javascript",
+      "TEXT/JavaScript",
+      "application/ecmascript",
+      // Legacy JavaScript types without "javascript" or "ecmascript" in them.
+      "text/jscript",
+      "TEXT/LiveScript",
+      "module",
+      " Module ",
+    ].map((type): ScriptBefore => ({ type, text: "run()" }));
+    expect(counting(code)).toEqual(code);
+  });
+
   test("any other script before ours counts, also another of Shopify's", () => {
     const others = [
       { dataset: {} },

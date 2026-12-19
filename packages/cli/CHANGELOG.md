@@ -1,5 +1,19 @@
 # @okconsent/cli
 
+## 0.3.0
+
+- In a setup an AI agent runs, `publish` now waits for the owner. Where only
+  the banner's missing details wait, it publishes by itself once the owner has
+  saved them; where decisions wait, the owner publishes once and `publish`
+  waits for that publication. Each run waits at most 90 seconds for the owner;
+  `--timeout` sets this and the wait for the bundle, which stays 300 seconds by
+  default. When the owner wait ends first, `publish` exits with code 1 and
+  `owner_decisions_pending`, and `error.details.next` is the command to run
+  again: it names the site and the version, and only the first run asks you to
+  send the owner the links. `--no-wait` still answers at once.
+- `init` no longer names the site: a new site is named by its address, its
+  first domain. `--name` is still accepted and ignored.
+
 ## 0.2.0
 
 - The command line no longer changes a website's files; it only talks to

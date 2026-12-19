@@ -1,5 +1,5 @@
 import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
-import { basename, dirname, join } from "node:path";
+import { dirname, join } from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import {
   apiError,
@@ -96,11 +96,11 @@ describe("init and the site", () => {
       expect(await readdir(root)).toHaveLength(3);
       expect(await read(root, "index.html")).toBe(PAGE);
       expect(await read(root, "package.json")).toBe(MANIFEST);
-      // The site is named after the folder, not after package.json's name.
+      // A new site is named by the API from its first domain, not from the
+      // folder or package.json's name.
       const post = api.requests.find((request) => request.method === "POST");
       expect(post?.path).toBe("/sites");
       expect(post?.body).toEqual({
-        name: basename(root),
         domains: ["example.com"],
         source: "cli",
       });
@@ -108,7 +108,7 @@ describe("init and the site", () => {
     }
   });
 
-  it("links the site from a subfolder: named after it, the project file in it, the project's other files left unread", async () => {
+  it("links the site from a subfolder: named by its domain, the project file in it, the project's other files left unread", async () => {
     freshSites();
     const root = await makeTempDir();
     // Files that would break a reader: neither may change the result.
@@ -124,7 +124,7 @@ describe("init and the site", () => {
     expect(result.code).toBe(0);
     expect(result.stderr).toBe("");
     expect(result.json).toMatchObject({
-      site: { name: "shop", created: true },
+      site: { name: "example.com", created: true },
       projectFile: { path: ".okconsent.json", action: "created" },
     });
     expect(await read(root, "shop/.okconsent.json")).toBe(
@@ -151,7 +151,7 @@ describe("init and the site", () => {
     });
     expect(result.code).toBe(0);
     expect(result.stdout.split("\n")).toEqual([
-      `Created site "${basename(root)}" (site_1).`,
+      'Created site "example.com" (site_1).',
       "created   .okconsent.json",
       `Add <script src="${CDN}/s/site_1.js?src=cli"></script> as the first element of <head> on every page, without async or defer.`,
       `The script is served from ${CDN}/s/site_1.js after the site is published (\`okconsent publish\`; an owner has to approve).`,

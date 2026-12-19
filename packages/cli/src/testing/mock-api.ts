@@ -180,10 +180,10 @@ export function serveSites(api: MockApi, sites: FakeSite[] = []): FakeSite[] {
   });
   api.on("GET /sites", () => ({ status: 200, body: { sites } }));
   api.on("POST /sites", (request) => {
-    const body = request.body as { name: string; domains: string[] };
+    const body = request.body as { name?: string; domains: string[] };
     const site = fakeSite({
       id: `site_${sites.length + 1}`,
-      name: body.name,
+      name: body.name || (body.domains[0] as string),
       domains: body.domains,
     });
     sites.push(site);

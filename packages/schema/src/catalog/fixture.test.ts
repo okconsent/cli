@@ -249,6 +249,46 @@ describe("fixtureCoverageProblems: an entry that holds nothing by address", () =
   });
 });
 
+describe("fixtureCoverageProblems: a cookie a vendor sets on its own domain", () => {
+  // As Vimeo's player sets `vuid` on `.vimeo.com` inside its frame.
+  const player = (cleanup: string[]) =>
+    catalogEntrySchema.parse({
+      ...anywhereEntry(undefined),
+      id: "example-player",
+      category: "media",
+      detect: { hosts: ["player.example.test"], cookies: ["vuid"] },
+      block: {
+        resources: [{ pattern: "https://player.example.test/video/*" }],
+      },
+      embed: {
+        kind: "video",
+        iframeUrls: ["https://player.example.test/video/*"],
+      },
+      cleanup: { cookies: cleanup },
+    });
+  const fixture = (vendorCookies: string[]) => ({
+    service: "example-player",
+    sources: ["https://example.com/docs"],
+    samples: {
+      iframes: ["https://player.example.test/video/1"],
+      vendorCookies,
+    },
+  });
+
+  test("must be detected, and needs no cleanup rule: no page of the site can delete it", () => {
+    expect(fixtureCoverageProblems(player([]), fixture(["vuid"]))).toEqual([]);
+    expect(
+      fixtureCoverageProblems(player([]), fixture(["vuid", "other"])),
+    ).toEqual(["cookie not detected: other"]);
+  });
+
+  test("no cleanup rule may promise to delete it", () => {
+    expect(
+      fixtureCoverageProblems(player(["vuid"]), fixture(["vuid"])),
+    ).toEqual(["cookie of the vendor's own domain cleaned up: vuid"]);
+  });
+});
+
 describe("fixtureCoverageProblems: a storage key of a hosted platform's held part", () => {
   // A family's part cannot detect a storage key (the catalog refuses it, as an
   // embed on any page can write one), so it owes holding and deleting it.

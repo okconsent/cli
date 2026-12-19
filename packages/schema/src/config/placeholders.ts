@@ -102,6 +102,84 @@ export function siteLink(
   );
 }
 
+/**
+ * The pages OKConsent hosts of the site's own legal texts that are online now
+ * (the owner published them, and the plan hosts them), by link and language.
+ */
+export type HostedLinks = {
+  [Link in SiteLinkField]?: Record<Language, string> | undefined;
+};
+
+/**
+ * The hosted page the banner links in a language in place of a link of the
+ * site's own: only where the owner has none for that text in any language
+ * (`siteLink`; one they entered means they host the text elsewhere, and it
+ * wins); null otherwise, or while nothing is hosted (`hosted`). The one rule
+ * of what the banner is built with (`withHostedLinks`), what the owner is
+ * asked for, and what the Banner page shows at the link's field.
+ */
+export function hostedLink(
+  texts: SiteConfig["texts"],
+  language: Language,
+  link: SiteLinkField,
+  hosted: HostedLinks = {},
+): string | null {
+  return siteLink(texts, language, link) === null
+    ? (hosted[link]?.[language] ?? null)
+    : null;
+}
+
+/**
+ * The configuration with the hosted pages in place of the site's links the
+ * owner has none of (`hostedLink`), unmarked: what the banner is built from
+ * (`buildBundle`), and what everything that asks the owner for the site's
+ * links reads (`openDetails`, `linksToAsk`), so a hosted text is never asked
+ * for. A service marked as added from a finding (`detailsMissing`) that still
+ * has the site's privacy policy as its provider's link, the stand-in it
+ * starts with (`addTrackerService`), gets the page that replaced it: its link
+ * stays a placeholder (`openDetails`), which no banner shows, never the
+ * owner's old address as the third party's. Never stored: the owner's
+ * configuration keeps its own links and marks, and the hosted pages leave the
+ * banner as they go offline.
+ */
+export function withHostedLinks<
+  T extends Pick<SiteConfig, "texts"> & Partial<Pick<SiteConfig, "services">>,
+>(config: T, hosted: HostedLinks | undefined): T {
+  if (!hosted) return config;
+  const texts: SiteConfig["texts"] = { ...config.texts };
+  /** A replaced privacy policy's address, and the page in its place. */
+  const replaced = new Map<string, string>();
+  let changed = false;
+  for (const language of Object.keys(texts) as Language[]) {
+    for (const link of Object.values(SITE_LINK_TEXT)) {
+      const current = texts[language];
+      if (!current) continue;
+      const address = hostedLink(config.texts, language, link, hosted);
+      if (address === null) continue;
+      if (link === "privacyPolicyUrl") replaced.set(current[link], address);
+      const { linksMissing, ...rest } = current;
+      const left = linksMissing?.filter((marked) => marked !== link);
+      texts[language] = {
+        ...rest,
+        [link]: address,
+        ...(left?.length && { linksMissing: left }),
+      };
+      changed = true;
+    }
+  }
+  if (!changed) return config;
+  const services = config.services?.map((service) => {
+    const page = replaced.get(service.provider.privacyPolicyUrl);
+    return service.detailsMissing === true && page !== undefined
+      ? {
+          ...service,
+          provider: { ...service.provider, privacyPolicyUrl: page },
+        }
+      : service;
+  });
+  return { ...config, texts, ...(services && { services }) };
+}
+
 /** What of a service the rules below read. */
 type ServiceFacts = Pick<
   ConfigService,

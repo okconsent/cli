@@ -1,13 +1,23 @@
-import type { Bundle, ConfigVersion, Site } from "../api";
-import { PRODUCT, scriptUrl } from "../defaults";
+import type { ConfigVersion, OwnerWaits } from "../api";
+import { PRODUCT } from "../defaults";
 import { CliError, type Outcome, type Runtime } from "../runtime";
+import type { Settings } from "../settings";
+import {
+  OWNER_WAIT_DEFAULT_SECONDS,
+  ownerPendingError,
+  ownerPublicationOutcome,
+  retryCommand,
+  waitForOwner,
+} from "./owner-wait";
+import {
+  type PublishAnswer,
+  publishOutcome,
+  waitForBundle,
+} from "./publish-result";
 import {
   type Args,
-  bundleSummary,
-  complianceWarningsOf,
   connect,
   flag,
-  footerLinkLines,
   getSite,
   resolveSiteId,
   secondsOption,
@@ -15,47 +25,46 @@ import {
   text,
 } from "./shared";
 
-/**
- * Polls the site's publications until the bundle is `live`, or has `failed`
- * or been overtaken. Counted in poll intervals, like the scan wait.
- */
-async function waitForBundle(
+async function finishPublish(
   runtime: Runtime,
   client: Awaited<ReturnType<typeof connect>>["client"],
+  settings: Settings,
   siteId: string,
-  first: Bundle,
-  timeoutSeconds: number,
-): Promise<Bundle> {
-  let current = first;
-  let waited = 0;
-  while (current.status === "pending") {
-    if (waited >= timeoutSeconds * 1000) {
-      throw new CliError(
-        "publish_timeout",
-        `Version ${current.configVersionNumber} is published, but its bundle is still pending after ${timeoutSeconds} s. Check it later with \`${PRODUCT} status\`.`,
-        { bundleId: current.id, status: current.status },
-      );
-    }
-    await runtime.sleep(runtime.pollIntervalMs);
-    waited += runtime.pollIntervalMs;
-    const { bundles } = await client.get<{ bundles: Bundle[] }>(
-      `${sitePath(siteId)}/bundles`,
-      { limit: 100 },
+  args: Args,
+  published: PublishAnswer,
+  bundleTimeoutSeconds: number,
+): Promise<Outcome> {
+  let bundle = published.bundle;
+  let site = published.site;
+  if (bundle?.status === "pending" && !flag(args, "no-wait")) {
+    bundle = await waitForBundle(
+      runtime,
+      client,
+      siteId,
+      bundle,
+      bundleTimeoutSeconds,
     );
-    current = bundles.find((bundle) => bundle.id === first.id) ?? current;
+    // The answer to the request came before the bundle was live: only now does
+    // the site say what went live.
+    site = await getSite(client, siteId);
   }
-  return current;
+  return publishOutcome(settings, site, published.version, bundle, false);
 }
 
 /**
  * Publishes the current draft (or `--version n`) and waits until the worker
  * has made the bundle live. The API asks for an owner's approval on every
  * publish by an API key: the command then exits 2 with the approval link, and
- * running it again after the owner decided publishes.
+ * running it again after the owner decided publishes. In a setup an agent
+ * runs, it waits for the owner's decisions and their publication for up to
+ * 90 s (or `--timeout`), then exits 1 with the command to run again.
  */
 export async function publish(runtime: Runtime, args: Args): Promise<Outcome> {
   const { client, settings, credentials } = await connect(runtime, args);
   const siteId = await resolveSiteId(runtime, args, credentials);
+  const noWait = flag(args, "no-wait");
+  const ownerTimeoutSeconds = secondsOption(args, OWNER_WAIT_DEFAULT_SECONDS);
+  const bundleTimeoutSeconds = secondsOption(args, 300);
 
   let version: number;
   const requested = text(args, "version");
@@ -69,6 +78,32 @@ export async function publish(runtime: Runtime, args: Args): Promise<Outcome> {
       `${sitePath(siteId)}/draft`,
     );
     if (!draft) {
+      let waits: OwnerWaits | null = null;
+      try {
+        waits = await client.get<OwnerWaits>(`${sitePath(siteId)}/waiting`);
+      } catch (error) {
+        if (!(error instanceof CliError && error.code === "not_found")) {
+          throw error;
+        }
+      }
+      const publication = waits?.state.publication ?? null;
+      if (
+        waits &&
+        !waits.waiting &&
+        waits.state.publishGoesLive &&
+        publication &&
+        (publication.status === "live" || publication.status === "pending")
+      ) {
+        return ownerPublicationOutcome(
+          runtime,
+          client,
+          settings,
+          siteId,
+          publication.version,
+          bundleTimeoutSeconds,
+          !noWait,
+        );
+      }
       throw new CliError(
         "no_draft",
         `There is no draft to publish. Create one with \`${PRODUCT} scan --create-draft\`, or pass --version <n>.`,
@@ -77,75 +112,59 @@ export async function publish(runtime: Runtime, args: Args): Promise<Outcome> {
     version = draft.number;
   }
 
-  const published = await client.post<{
-    site: Site;
-    version: ConfigVersion;
-    bundle: Bundle | null;
-  }>(`${sitePath(siteId)}/publish`, { version });
-  const url = scriptUrl(settings.cdnUrl, published.site.id);
-  const warnings = complianceWarningsOf(published.version);
-  const footerLink = footerLinkLines(published.version.footerLinkWarning);
-
-  let bundle = published.bundle;
-  let site = published.site;
-  if (bundle?.status === "pending" && !flag(args, "no-wait")) {
-    bundle = await waitForBundle(
-      runtime,
-      client,
-      siteId,
-      bundle,
-      secondsOption(args, 300),
+  let published: PublishAnswer;
+  try {
+    published = await client.post<PublishAnswer>(
+      `${sitePath(siteId)}/publish`,
+      { version },
     );
-    // The answer to the request came before the bundle was live: only now does
-    // the site say what went live.
-    site = await getSite(client, siteId);
+  } catch (error) {
+    if (
+      error instanceof CliError &&
+      error.code === "owner_decisions_pending" &&
+      error.details
+    ) {
+      const waits = error.details as unknown as OwnerWaits;
+      if (noWait) {
+        throw ownerPendingError(
+          waits,
+          retryCommand(args, siteId, version),
+          flag(args, "links-sent"),
+        );
+      }
+      const waited = await waitForOwner(
+        runtime,
+        client,
+        siteId,
+        args,
+        version,
+        waits,
+        ownerTimeoutSeconds,
+        true,
+      );
+      if (waited.kind === "owner") {
+        return ownerPublicationOutcome(
+          runtime,
+          client,
+          settings,
+          siteId,
+          waited.version,
+          bundleTimeoutSeconds,
+          true,
+        );
+      }
+      published = waited.published;
+    } else {
+      throw error;
+    }
   }
-
-  const data = {
-    site: {
-      id: site.id,
-      status: site.status,
-      publishedVersion: site.currentPublishedVersion,
-    },
-    version: {
-      number: published.version.number,
-      revision: published.version.revision,
-    },
-    bundle: bundle ? bundleSummary(bundle) : null,
-    scriptUrl: url,
-    ...warnings.data,
-    ...footerLink.data,
-  };
-  const label = `Published version ${published.version.number} of site ${published.site.id}`;
-
-  // `superseded` after going live only means a later publication replaced it.
-  if (
-    bundle?.status === "failed" ||
-    (bundle?.status === "superseded" && !bundle.liveAt)
-  ) {
-    throw new CliError(
-      bundle.status === "failed" ? "bundle_failed" : "bundle_superseded",
-      bundle.status === "failed"
-        ? `${label}, but its bundle failed${bundle.error ? `: ${bundle.error}` : ""}. Run \`${PRODUCT} publish\` again to retry.`
-        : `${label}, but a later publication replaced its bundle before it went live.`,
-      data,
-    );
-  }
-
-  const state = !bundle
-    ? "no bundle was returned"
-    : bundle.status === "pending"
-      ? "its bundle is pending (the worker is building it)"
-      : `its bundle #${bundle.number} is live${bundle.liveAt ? ` since ${bundle.liveAt}` : ""}`;
-  return {
-    data,
-    text: [
-      `${label}; ${state}.`,
-      ...(bundle?.warning ? [`Warning: ${bundle.warning}`] : []),
-      ...warnings.lines,
-      ...footerLink.lines,
-      `Script: ${url}`,
-      `Run \`${PRODUCT} verify\` to check the install.`,
-    ].join("\n"),
-  };
+  return finishPublish(
+    runtime,
+    client,
+    settings,
+    siteId,
+    args,
+    published,
+    bundleTimeoutSeconds,
+  );
 }
