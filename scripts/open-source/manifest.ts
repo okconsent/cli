@@ -88,7 +88,7 @@ export function stagedManifest(
       manifest[field] = resolveWorkspaceRanges(block, versions);
     }
   }
-  manifest.publishConfig = { access: "public", provenance: true };
+  manifest.publishConfig = { access: "public" };
   return Object.fromEntries(
     Object.entries(manifest).filter(([, value]) => value !== undefined),
   );

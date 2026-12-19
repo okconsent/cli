@@ -17,8 +17,7 @@
     "oss:licenses": "bun scripts/open-source.ts licenses",
     "changeset": "changeset",
     "release:version": "changeset version && bun install --lockfile-only",
-    "release:dry-run": "bun scripts/open-source.ts dry-run",
-    "release:publish": "bun scripts/open-source.ts publish"
+    "release:dry-run": "bun scripts/open-source.ts dry-run"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",

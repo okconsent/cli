@@ -21,7 +21,7 @@ with an AI agent: [the quickstart](https://okconsent.com/docs/add-cookie-banner-
 |---|---|
 | [`packages/cli`](https://github.com/okconsent/cli/tree/main/packages/cli) | The command line, published on npm as [`@okconsent/cli`](https://www.npmjs.com/package/@okconsent/cli) |
 | [`packages/schema`](https://github.com/okconsent/cli/tree/main/packages/schema) | The schema of a website's consent configuration and the signatures of other consent tools, built into the command line |
-| [`scripts`](https://github.com/okconsent/cli/tree/main/scripts) | The release: building, checking and publishing the package |
+| [`scripts`](https://github.com/okconsent/cli/tree/main/scripts) | The release: building and checking the package |
 
 ## Work on it
 

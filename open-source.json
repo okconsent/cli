@@ -12,14 +12,12 @@
     {
       "path": "packages/schema",
       "kind": "npm",
-      "license": "MIT",
-      "publishApproved": false
+      "license": "MIT"
     },
     {
       "path": "packages/cli",
       "kind": "npm",
-      "license": "MIT",
-      "publishApproved": true
+      "license": "MIT"
     }
   ]
 }

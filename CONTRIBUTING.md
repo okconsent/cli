@@ -64,11 +64,13 @@ the next release; the pull request is then closed with a link to that release.
 ## Releasing
 
 Versions and changelogs are set in OKConsent's main repository and exported
-here with the release. Maintainers publish a release from this repository with
-the Release workflow (Actions, Release, Run workflow, with **publish** ticked).
-It runs only when started by hand, only on `main`, and waits for the approval
-of the `npm` environment. Versions 0.1.0 and 0.2.0 are published by hand by
-the maintainer; later ones by this workflow.
+here with the release. A maintainer publishes each release by hand from the
+maintainer's npm account, after `bun run check` and `bun run release:dry-run`
+pass in a clone of this repository, with:
+
+```sh
+npm publish .release/cli --access public
+```
 
 ## Security
 

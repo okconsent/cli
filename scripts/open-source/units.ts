@@ -198,8 +198,8 @@ function checkLicenseFile(
 
 /**
  * The source manifest of an npm unit stays `private` for good: only the staged
- * copy that `bun run release:dry-run` builds can be published, and only when
- * open-source.json approves it (CONTRIBUTING.md, "Releasing").
+ * copy that `bun run release:dry-run` builds is published (CONTRIBUTING.md,
+ * "Releasing").
  */
 function checkNpmManifest(manifest: PackageJson, add: (m: string) => void) {
   if (manifest.private !== true) {

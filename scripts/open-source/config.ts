@@ -10,11 +10,6 @@ export interface Unit {
   path: string;
   kind: UnitKind;
   license: LicenseId;
-  /**
-   * npm units only. Publishing is skipped until this is true (and the release
-   * workflow has an NPM_TOKEN); see CONTRIBUTING.md, "Releasing".
-   */
-  publishApproved?: boolean;
 }
 
 export interface OpenSourceConfig {
