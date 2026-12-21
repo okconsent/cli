@@ -20,6 +20,7 @@
     "./load-catalog": "./src/catalog/load.ts",
     "./types": "./src/config/types.ts",
     "./default-texts": "./src/config/default-texts.ts",
+    "./profiling": "./src/config/profiling.ts",
     "./default-theme": "./src/config/default-theme.ts",
     "./theme-presets": "./src/config/theme-presets.ts",
     "./contrast": "./src/config/contrast.ts",
@@ -66,6 +67,10 @@
       "./default-texts": {
         "types": "./dist/config/default-texts.d.ts",
         "import": "./dist/config/default-texts.js"
+      },
+      "./profiling": {
+        "types": "./dist/config/profiling.d.ts",
+        "import": "./dist/config/profiling.js"
       },
       "./default-theme": {
         "types": "./dist/config/default-theme.d.ts",

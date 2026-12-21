@@ -106,6 +106,8 @@ export interface OwnerWaits {
     url: string;
   }[];
   details: { sentence: string; url: string } | null;
+  /** Whether the owner also makes the banner available after saving the details. */
+  publishAfterDetails: boolean;
   publish: { sentence: string; url: string } | null;
   held: { id: string; name: string; category: string; url: string }[];
   state: {

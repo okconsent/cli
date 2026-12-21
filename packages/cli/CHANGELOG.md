@@ -1,5 +1,26 @@
 # @okconsent/cli
 
+## 0.3.1
+
+- In a setup an AI agent runs, `publish` no longer tells the owner that saving
+  the banner's missing details completes their part when an earlier decision
+  of theirs still awaits publication: it sends the details link with the line
+  to choose „Banner bereitstellen“ on the overview after saving the details,
+  and waits for their publication instead of publishing again. `GET .../waiting`
+  and `error.details` now carry `publishAfterDetails`, whether the owner also
+  makes the banner available after saving the details; the other cases are
+  unchanged.
+- `verify --json` passes the verification report through with the check's
+  state fields: `stillHeld` (distinct groups of service ids our script still
+  holds after a choice, confirmed holds only), `queued` (scripts still waiting
+  in the runtime's release queue, distinct groups of service ids), `unsettled`
+  (the wait after the choice reached its 15 s cap), `fresh` on cookies and
+  storage keys (newly seen after the action; `false` when already there),
+  `consent.has` (the services `window.okconsent.has(id)` reports as allowed),
+  and `shopifyConsent` in `accept` too. The optional `jimdoLogging` and
+  `jimdoScript` fields are no longer emitted; reports stored with them still
+  parse.
+
 ## 0.3.0
 
 - In a setup an AI agent runs, `publish` now waits for the owner. Where only

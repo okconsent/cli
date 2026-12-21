@@ -125,9 +125,9 @@ function ownerWaits(
   } = {},
 ): OwnerWaits {
   const { state, ...rest } = overrides;
-  return {
+  const base = {
     siteId: "site_1",
-    language: "en",
+    language: "en" as const,
     waiting: true,
     items: [OWNER_ITEM],
     approvals: [],
@@ -138,12 +138,19 @@ function ownerWaits(
       draft: 3,
       liveVersion: null,
       publication: null,
-      next: "owner",
+      next: "owner" as const,
       publishGoesLive: false,
       ...state,
     },
     overviewUrl: "https://app.test/organizations/org_1/sites/site_1",
     ...rest,
+  };
+  return {
+    ...base,
+    publishAfterDetails:
+      rest.publishAfterDetails ??
+      (base.details !== null &&
+        (base.items.length > 0 || base.approvals.length > 0)),
   };
 }
 
@@ -152,6 +159,14 @@ const waitingForDecision = (overrides: Partial<OwnerWaits> = {}) =>
 
 const waitingForDetails = () =>
   ownerWaits({ items: [], approvals: [], details: OWNER_DETAILS });
+
+const waitingForDetailsThenPublish = () =>
+  ownerWaits({
+    items: [],
+    approvals: [],
+    details: OWNER_DETAILS,
+    publishAfterDetails: true,
+  });
 
 function nothingWaits(state: Partial<OwnerWaits["state"]> = {}): OwnerWaits {
   return ownerWaits({
@@ -347,6 +362,79 @@ describe("publish waits for the owner", () => {
     expect((result.json.error as { message: string }).message).toContain(
       `\n- ${OWNER_PUBLISH.sentence} ${OWNER_PUBLISH.url}`,
     );
+  });
+
+  it("waits for the owner's publication after saving the details when an earlier decision still waits", async () => {
+    const waits = waitingForDetailsThenPublish();
+    let posts = 0;
+    api.on("POST /sites/:siteId/publish", () => {
+      posts += 1;
+      return posts === 1
+        ? ownerPending(waits)
+        : { status: 200, body: published };
+    });
+    let polls = 0;
+    api.on("GET /sites/:siteId/waiting", () => {
+      polls += 1;
+      return {
+        status: 200,
+        body:
+          polls === 1
+            ? ownerWaits({
+                items: [],
+                approvals: [],
+                details: null,
+                publish: OWNER_PUBLISH,
+              })
+            : nothingWaits({
+                liveVersion: 3,
+                publication: { version: 3, status: "live" },
+              }),
+      };
+    });
+    api.on("GET /sites/:siteId/bundles", {
+      status: 200,
+      body: { bundles: [bundleOf("live")] },
+    });
+    api.on("GET /sites/:siteId/versions/:number", {
+      status: 200,
+      body: { number: 3, status: "published", revision: 4 },
+    });
+    siteOnVersion(3);
+    const sleeps: number[] = [];
+    const result = await cli(["publish", "--json"], { sleeps });
+    expect(result.code).toBe(0);
+    expect(posts).toBe(1);
+    expect(sleeps).toEqual([10000, 10000]);
+    expect(result.stderr).toContain(
+      "The owner has to fill in what the banner still lacks in the dashboard and save it, then make the banner available once. Send them the link below once, with its sentence, and tell them to choose „Banner bereitstellen“ (“Make the banner available”) on the overview after saving it.",
+    );
+    expect(result.stderr).toContain(
+      `\n- ${OWNER_DETAILS.sentence} ${OWNER_DETAILS.url}\n`,
+    );
+    expect(result.stderr).toContain(`\nOverview: ${waits.overviewUrl}`);
+    expect(result.stderr).not.toContain("saving it completes their part");
+  });
+
+  it("names the owner's details link and banner-available step in the error with --no-wait", async () => {
+    const waits = waitingForDetailsThenPublish();
+    api.on("POST /sites/:siteId/publish", ownerPending(waits));
+    const result = await cli(["publish", "--no-wait", "--json"]);
+    expect(result.code).toBe(1);
+    const message = (result.json.error as { message: string }).message;
+    expect(message).toContain(
+      "The owner has to fill in what the banner still lacks in the dashboard and save it, then make the banner available once.",
+    );
+    expect(message).toContain("on the overview after saving it.");
+    expect(message).toContain(
+      "- Under “Details for your banner”, fill in what your banner still lacks.",
+    );
+    expect(message).not.toContain("saving it completes their part");
+    expect(result.json).toMatchObject({
+      error: {
+        details: { publishAfterDetails: true, publish: null },
+      },
+    });
   });
 
   it("publishes again when only the details waited and the owner saved them", async () => {

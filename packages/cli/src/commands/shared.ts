@@ -330,8 +330,19 @@ function describe(finding: Finding): string[] {
   const cited = finding.requirements?.length
     ? ` (${finding.requirements.join(", ")})`
     : "";
+  const sentence = (value: string) => value.trim().replace(/[.!?…]+$/u, "");
+  const detail = finding.detail.trim();
+  // One sentence says it already once; a detail that only announces what
+  // follows („Seen:“) has nothing here to follow it.
+  const head = `  [${finding.severity}] ${finding.title}${cited}`;
+  const line =
+    detail === "" ||
+    sentence(detail) === sentence(finding.title) ||
+    detail.endsWith(":")
+      ? head
+      : `${head}: ${finding.detail}`;
   return [
-    `  [${finding.severity}] ${finding.title}${cited}: ${finding.detail}`,
+    line,
     ...(finding.recommendation
       ? [`      Recommendation: ${finding.recommendation}`]
       : []),

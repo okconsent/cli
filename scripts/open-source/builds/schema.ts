@@ -9,6 +9,7 @@ const ENTRIES = [
   "src/consent-tools/index.ts",
   "src/config/types.ts",
   "src/config/default-texts.ts",
+  "src/config/profiling.ts",
   "src/config/default-theme.ts",
   "src/config/theme-presets.ts",
   "src/config/contrast.ts",

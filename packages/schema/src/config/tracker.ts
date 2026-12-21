@@ -143,14 +143,21 @@ const HELD_IN_BETWEEN: Record<
   },
 };
 
-/**
- * The purposes that are ours: the one we set now, and those we set before,
- * which configurations stored then still have: the sentences in between, the
- * category's description (until 2026-11-23) and the note before it.
- */
+/** The purposes we set now: one per language, the same in every category. */
 const HELD_PURPOSES = new Set(
+  LANGUAGES.map((language) => HELD_PURPOSE[language]),
+);
+
+/**
+ * The placeholder purposes we set before, which configurations stored then
+ * still have: the sentences in between, the category's description (until
+ * 2026-11-23) and the note before it. They are no longer recognised as
+ * placeholders, because the category's reviewed purpose sentence is the
+ * category's description: a data migration converts every stored one to the
+ * placeholder we set now.
+ */
+const LEGACY_HELD_PURPOSES = new Set(
   LANGUAGES.flatMap((language) => [
-    HELD_PURPOSE[language],
     HELD_IN_BETWEEN[language].unstated,
     ...(Object.keys(DEFAULT_TEXTS[language].categories) as Category[]).flatMap(
       (category) => {
@@ -171,15 +178,29 @@ const PLACEHOLDER_START: Record<Language, string> = {
   de: "Noch nicht beschrieben.",
 };
 
+/** Whether a purpose starts with the placeholder text of before we set one. */
+export const startsWithPlaceholderStart = (purpose: string): boolean =>
+  Object.values(PLACEHOLDER_START).some((start) => purpose.startsWith(start));
+
 /**
- * Whether a purpose is still ours, not the owner's: a purpose we set
- * (`heldPurpose`, in any category), the note we set before it, or the
- * placeholder text of before that. That is what marks it as not yet
- * described; visitors read only the words.
+ * Whether a purpose is still ours, not the owner's: the one we set now
+ * (`heldPurpose`, in any category). That is what marks it as not yet
+ * described; visitors read only the words. Legacy texts of before are
+ * converted by the data migration (`isLegacyPlaceholderPurpose`), which is
+ * their only recognition: normal operation would otherwise read a purpose
+ * the owner picked in the unknown-tool card as ours.
  */
 export const isPlaceholderPurpose = (purpose: string): boolean =>
-  HELD_PURPOSES.has(purpose) ||
-  Object.values(PLACEHOLDER_START).some((start) => purpose.startsWith(start));
+  HELD_PURPOSES.has(purpose);
+
+/**
+ * Whether a purpose is a placeholder of before (the sentences in between, a
+ * category's description, the note before it, or the text that starts with
+ * the placeholder of before): what a data migration converts to the one we
+ * set now, so nothing that was unnamed is read as the owner's.
+ */
+export const isLegacyPlaceholderPurpose = (purpose: string): boolean =>
+  LEGACY_HELD_PURPOSES.has(purpose) || startsWithPlaceholderStart(purpose);
 
 /**
  * Gives every purpose of the service that is still ours the one we set now:
@@ -196,24 +217,6 @@ export function setHeldPurpose(service: ConfigService): void {
     }
   }
 }
-
-/**
- * How the placeholder purpose of before ends, per language: while the provider
- * is missing too, and once the owner has named it.
- */
-const PLACEHOLDER_END: Record<
-  Language,
-  { provider: string; purposeOnly: string }
-> = {
-  en: {
-    provider: "the operator still has to enter the provider and the purpose.",
-    purposeOnly: "the operator still has to enter the purpose.",
-  },
-  de: {
-    provider: "der Betreiber muss Anbieter und Zweck noch eintragen.",
-    purposeOnly: "der Betreiber muss den Zweck noch eintragen.",
-  },
-};
 
 /** The words of what a tracker did, per language. */
 const WORDS: Record<
@@ -295,25 +298,6 @@ const placeholder = (
   retention: "unknown",
   thirdCountryTransfer: "unknown",
 });
-
-/**
- * Makes a placeholder purpose of before ask for the purpose only, once the
- * owner has named the provider, or for both again (`named: false`). A purpose
- * we set (`heldPurpose`) names no company, so it stays as it is, as does one
- * the owner wrote. Changes `service`.
- */
-export function provideNamed(service: ConfigService, named: boolean): void {
-  for (const [language, text] of Object.entries(service.disclosure)) {
-    const end = PLACEHOLDER_END[language as Language];
-    if (!text || !end || !isPlaceholderPurpose(text.purpose)) continue;
-    const [from, to] = named
-      ? [end.provider, end.purposeOnly]
-      : [end.purposeOnly, end.provider];
-    if (text.purpose.endsWith(from)) {
-      text.purpose = `${text.purpose.slice(0, -from.length)}${to}`;
-    }
-  }
-}
 
 /** A tracker to hold: what a verification reports of one, or an uncertain item's. */
 export type HeldTracker = UnknownTracker & {
@@ -538,6 +522,18 @@ export function useCategory(
       texts.categories[category] = DEFAULT_TEXTS[language].categories[category];
     }
   }
+}
+
+/**
+ * Takes a category out of the configuration's used ones once no service is in
+ * it: the one category move rule for a choice and the dashboard's recovery.
+ */
+export function dropCategoryIfUnused(
+  config: Pick<SiteConfig, "categories" | "services">,
+  category: ConfigService["category"],
+): void {
+  if (config.services.some((service) => service.category === category)) return;
+  config.categories = config.categories.filter((used) => used !== category);
 }
 
 /**

@@ -6,7 +6,7 @@
  * delivered configuration gets the catalog's pages in other languages through
  * `catalogPagesOf`, while the legal texts print the catalog's links as they are.
  */
-import type { Language } from "./types";
+import type { ConfigService, Language, SiteConfig } from "./types";
 
 /** A provider's pages in other languages, by site language. */
 export type LanguagePages = { [L in Language]?: string | undefined };
@@ -48,4 +48,89 @@ export function catalogPagesOf(
     described.provider.privacyPolicyUrl
     ? pages
     : undefined;
+}
+
+/** The site's own privacy policy, or the reserved stand-in while it has none. */
+export function providerLinkFallback(
+  config: Pick<SiteConfig, "texts" | "defaultLanguage">,
+): string {
+  return (
+    config.texts[config.defaultLanguage]?.privacyPolicyUrl ??
+    Object.values(config.texts).find((text) => text !== undefined)
+      ?.privacyPolicyUrl ??
+    "https://example.com/"
+  );
+}
+
+/**
+ * Whether `next` names the same provider the service already has: the site's
+ * operator (`siteOperator`) with the same name, or the same company (with the
+ * explicit-company marker where the company is named like the service).
+ */
+export function sameProvider(
+  service: Pick<ConfigService, "name" | "provider">,
+  next: { name: string; siteOperator?: true },
+): boolean {
+  const before = service.provider;
+  if (next.siteOperator) {
+    return before.siteOperator === true && before.name === next.name;
+  }
+  return (
+    before.siteOperator !== true &&
+    before.name === next.name &&
+    (before.named === true || before.name !== service.name)
+  );
+}
+
+/**
+ * Applies a provider answer or edit: a different provider drops its old links
+ * (localized pages too), the self-run marker and the inherited EU fact; the
+ * same provider keeps its links unless a new one is entered. A new company's
+ * link is the one given, else the site's stand-in. Changes `service`.
+ */
+export function applyProviderChange(
+  service: ConfigService,
+  next: { name: string; siteOperator?: true },
+  change: {
+    /** A link entered for the new provider; none keeps the old link when the provider is unchanged. */
+    privacyPolicyUrl?: string | null | undefined;
+    /** The site's own privacy policy as stand-in while a new provider has no link. */
+    fallbackLink: string;
+    /** The inherited EU fact for a self-run provider; omitted keeps it when the provider is unchanged. */
+    outsideEea?: ConfigService["facts"]["outsideEea"] | undefined;
+    /** Mark an explicit company named exactly like the service. */
+    named?: boolean | undefined;
+  },
+): boolean {
+  const profiling = service.facts?.profiling ?? "unknown";
+  const same = sameProvider(service, next);
+  if (same) {
+    service.facts = {
+      profiling,
+      outsideEea: change.outsideEea ?? service.facts?.outsideEea ?? "unknown",
+    };
+    if (change.named === true) service.provider.named = true;
+    if (change.privacyPolicyUrl) {
+      service.provider.privacyPolicyUrl = change.privacyPolicyUrl;
+      delete service.provider.privacyPolicyUrls;
+    }
+    return false;
+  }
+  const { privacyPolicyUrls: _pages, ...previous } = service.provider;
+  delete previous.named;
+  delete previous.siteOperator;
+  service.provider = {
+    ...previous,
+    name: next.name,
+    privacyPolicyUrl: change.privacyPolicyUrl ?? change.fallbackLink,
+    ...(next.siteOperator && { siteOperator: true as const }),
+    ...(change.named === true && { named: true as const }),
+  };
+  service.facts = {
+    profiling,
+    outsideEea: next.siteOperator
+      ? (change.outsideEea ?? "unknown")
+      : "unknown",
+  };
+  return true;
 }

@@ -70,19 +70,25 @@ function ownerMessage(
   next: string,
   mode: OwnerMessageMode,
 ): string {
-  const onlyDetails =
+  const onlyDetails = Boolean(waits.details) && !waits.publishAfterDetails;
+  const detailsThenPublish =
     Boolean(waits.details) &&
+    waits.publishAfterDetails === true &&
     (waits.items?.length ?? 0) === 0 &&
     (waits.approvals?.length ?? 0) === 0;
   let sentence: string;
   if (mode.kind === "initial") {
     sentence = onlyDetails
       ? "The owner has to fill in what the banner still lacks in the dashboard and save it. Send them the link below once, with its sentence, and tell them that saving it completes their part and you carry on by yourself. This command now waits until they have saved, publishes then, and ends with exit 0 when the banner is live."
-      : `The owner has to decide in the dashboard, then make the banner available once. Send them each link below once, with its sentence, and tell them to choose „Banner bereitstellen“ (“Make the banner available”) on the overview after their last answer. This command now waits until they have published, up to ${mode.timeoutSeconds} s, and ends with exit 0 when the banner is live.`;
+      : detailsThenPublish
+        ? `The owner has to fill in what the banner still lacks in the dashboard and save it, then make the banner available once. Send them the link below once, with its sentence, and tell them to choose „Banner bereitstellen“ (“Make the banner available”) on the overview after saving it. This command now waits until they have published, up to ${mode.timeoutSeconds} s, and ends with exit 0 when the banner is live.`
+        : `The owner has to decide in the dashboard, then make the banner available once. Send them each link below once, with its sentence, and tell them to choose „Banner bereitstellen“ (“Make the banner available”) on the overview after their last answer. This command now waits until they have published, up to ${mode.timeoutSeconds} s, and ends with exit 0 when the banner is live.`;
   } else {
     sentence = onlyDetails
       ? `The owner has to fill in what the banner still lacks in the dashboard and save it. Send them the link below once, with its sentence, and tell them that saving it completes their part and you carry on by yourself. Then run \`${next}\`: it publishes once they have saved and ends with exit 0 when the banner is live.`
-      : `The owner has to decide in the dashboard, then make the banner available once. Send them each link below once, with its sentence, and tell them to choose „Banner bereitstellen“ (“Make the banner available”) on the overview after their last answer. Then run \`${next}\`: it waits until they have published and ends with exit 0 when the banner is live.`;
+      : detailsThenPublish
+        ? `The owner has to fill in what the banner still lacks in the dashboard and save it, then make the banner available once. Send them the link below once, with its sentence, and tell them to choose „Banner bereitstellen“ (“Make the banner available”) on the overview after saving it. Then run \`${next}\`: it waits until they have published and ends with exit 0 when the banner is live.`
+        : `The owner has to decide in the dashboard, then make the banner available once. Send them each link below once, with its sentence, and tell them to choose „Banner bereitstellen“ (“Make the banner available”) on the overview after their last answer. Then run \`${next}\`: it waits until they have published and ends with exit 0 when the banner is live.`;
   }
   const timeoutSentence =
     mode.kind === "final" && mode.timedOut
@@ -94,7 +100,11 @@ function ownerMessage(
     ...(waits.details ? [waits.details] : []),
     ...(waits.publish ? [waits.publish] : []),
   ].map((link) => `\n- ${link.sentence} ${link.url}`);
-  return `${sentence}${timeoutSentence}${links.join("")}`;
+  const overview =
+    mode.kind === "initial" && detailsThenPublish
+      ? `\nOverview: ${waits.overviewUrl}`
+      : "";
+  return `${sentence}${timeoutSentence}${links.join("")}${overview}`;
 }
 
 export function ownerPendingError(

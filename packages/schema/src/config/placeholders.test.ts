@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import typical from "../../examples/typical.json";
+import { categoryPurpose } from "./default-texts";
 import { canBeAllowed } from "./holding";
 import {
   type HostedLinks,
@@ -51,6 +52,98 @@ const fill = (
     }
   }
 };
+
+describe("the purposes of the unknown-tool card", () => {
+  it("does not read a picked category's reviewed sentence as our placeholder, and still reads a legacy one as ours for the migration", () => {
+    // The reviewed sentence equals the category's description, so the legacy
+    // description recognitions are gone; only today's placeholder remains.
+    expect(
+      isPlaceholderPurpose(
+        "Hilft uns zu verstehen, wie die Website genutzt wird.",
+      ),
+    ).toBe(false);
+    expect(
+      isPlaceholderPurpose(
+        "Misst Werbeerfolg und ermöglicht Werbung auf anderen Plattformen.",
+      ),
+    ).toBe(false);
+    expect(isPlaceholderPurpose("Zweck nicht bekannt.")).toBe(true);
+    expect(isPlaceholderPurpose("Purpose not known.")).toBe(true);
+    // Legacy texts are recognised only by the data migration.
+    expect(
+      isPlaceholderPurpose(
+        "Noch nicht beschrieben. der Betreiber muss den Zweck noch eintragen.",
+      ),
+    ).toBe(false);
+  });
+
+  it("keeps every picked category's reviewed purpose in liveConfig", () => {
+    for (const category of [
+      "functional",
+      "analytics",
+      "marketing",
+      "media",
+    ] as const) {
+      const { config, service } = withTracker();
+      const held = config.services.find((s) => s.id === service.id);
+      if (!held) throw new Error("added");
+      held.category = category;
+      fill(held, {
+        provider: "Company",
+        link: "https://company.example/privacy",
+      });
+      // The owner names the purpose with the category pick.
+      const picked = structuredClone(config);
+      const chosen = picked.services.find((s) => s.id === service.id);
+      if (!chosen) throw new Error("added");
+      if (!chosen.disclosure.de || !chosen.disclosure.en) {
+        throw new Error("languages");
+      }
+      chosen.disclosure.de.purpose = categoryPurpose("de", category);
+      chosen.disclosure.en.purpose = categoryPurpose("en", category);
+      const live = liveConfig(picked).services.find((s) => s.id === service.id);
+      expect(live?.disclosure.de?.purpose, category).toBe(
+        categoryPurpose("de", category),
+      );
+      expect(live?.disclosure.en?.purpose, category).toBe(
+        categoryPurpose("en", category),
+      );
+    }
+  });
+
+  it("keeps a previously unresolved provider unnamed even when the service carries siteOperator", () => {
+    const { config, service } = withTracker();
+    const held = config.services.find((s) => s.id === service.id);
+    if (!held) throw new Error("added");
+    fill(held, { purpose: "Helps us understand how the website is used." });
+    held.provider.name = held.name;
+    held.provider.siteOperator = true;
+    expect(unnamed(held, config.languages)).toBe(true);
+    expect(
+      liveConfig(config).services.find((s) => s.id === service.id)
+        ?.detailsMissing,
+    ).toBe(true);
+  });
+
+  it("treats a service the owner runs themselves as named, with its site's operator, and keeps its own privacy link out of the open details", () => {
+    const { config, service } = withTracker();
+    const held = config.services.find((s) => s.id === service.id);
+    if (!held) throw new Error("added");
+    fill(held, { purpose: "Helps us understand how the website is used." });
+    held.provider.name = held.name;
+    held.provider.siteOperator = true;
+    held.provider.named = true;
+    expect(unnamed(held, config.languages)).toBe(false);
+    const open = openDetails(config).filter(
+      (detail) =>
+        detail.subject === "service" && detail.serviceId === service.id,
+    );
+    expect(open).toEqual([]);
+    const live = liveConfig(config).services.find((s) => s.id === service.id);
+    expect(live?.provider.siteOperator).toBe(true);
+    expect(live?.detailsMissing).toBeUndefined();
+  });
+});
 
 describe("placeholders", () => {
   describe("siteLink", () => {

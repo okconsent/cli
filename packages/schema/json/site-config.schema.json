@@ -83,6 +83,10 @@
               "siteOperator": {
                 "type": "boolean",
                 "const": true
+              },
+              "named": {
+                "type": "boolean",
+                "const": true
               }
             },
             "required": ["name", "privacyPolicyUrl"],

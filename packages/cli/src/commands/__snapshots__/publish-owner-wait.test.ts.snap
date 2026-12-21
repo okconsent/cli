@@ -32,6 +32,7 @@ exports[`publish waits for the owner > answers at once with --no-wait, the CLI's
       "next": "npx --yes @okconsent/cli publish --site site_1 --version 3 --links-sent --json",
       "overviewUrl": "https://app.test/organizations/org_1/sites/site_1",
       "publish": null,
+      "publishAfterDetails": true,
       "siteId": "site_1",
       "state": {
         "draft": 3,
@@ -72,6 +73,7 @@ exports[`publish waits for the owner > ends with exit 1 after 90 s of waiting, w
       "next": "npx --yes @okconsent/cli publish --site site_1 --version 3 --links-sent --json",
       "overviewUrl": "https://app.test/organizations/org_1/sites/site_1",
       "publish": null,
+      "publishAfterDetails": false,
       "siteId": "site_1",
       "state": {
         "draft": 3,

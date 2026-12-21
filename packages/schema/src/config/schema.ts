@@ -78,10 +78,17 @@ export const configServiceSchema = z.strictObject({
    * names the catalog's placeholder for the operator). The banner names it
    * „Betreiber dieser Website“ / "Operator of this website". Set where a
    * configuration is delivered (`liveConfig`); a named operator has its name.
+   *
+   * `named`: the owner explicitly answered who runs the service in the
+   * unknown-tool card (another company, also one named exactly like its
+   * service, or the site's operator), so the service's own name as provider
+   * is a company and not an open placeholder while `detailsMissing` marks its
+   * missing privacy link. Delivered configurations do not carry it.
    */
   provider: providerSchema.pick({ name: true, privacyPolicyUrl: true }).extend({
     privacyPolicyUrls: privacyPolicyUrlsSchema(url).optional(),
     siteOperator: z.literal(true).optional(),
+    named: z.literal(true).optional(),
   }),
   category: categorySchema,
   /** Decided per site; the SaaS derives the default from the catalog's legalBasisHint. */

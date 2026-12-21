@@ -203,6 +203,19 @@ export function heldPurposeLanguages(
 }
 
 /**
+ * Whether a service's company is still open as its own name: a service added
+ * from a finding (`detailsMissing`) whose company nobody has named
+ * (`provider.named` marks an explicit company that happens to equal the
+ * service's own name).
+ */
+export const providerIsOpen = (
+  service: Pick<ConfigService, "name" | "provider" | "detailsMissing">,
+): boolean =>
+  service.detailsMissing === true &&
+  service.provider.name === service.name &&
+  service.provider.named !== true;
+
+/**
  * Whether a service's company and purpose are still open, as `openDetails`
  * finds them: the company while it says it is a placeholder, and of a marked
  * service while it still has the service's name; the purpose while one of the
@@ -212,9 +225,7 @@ function openNames(service: ServiceFacts, languages: readonly Language[]) {
   const marked = service.detailsMissing === true;
   return {
     marked,
-    provider:
-      providerIsPlaceholder(service) ||
-      (marked && service.provider.name === service.name),
+    provider: providerIsPlaceholder(service) || providerIsOpen(service),
     purpose: heldPurposeLanguages(service, languages).length > 0,
   };
 }
@@ -281,9 +292,13 @@ export function openDetails(
   const services = config.services.flatMap((service): OpenDetail[] => {
     const { marked, provider, purpose } = openNames(service, config.languages);
     const url = service.provider.privacyPolicyUrl;
+    // A service the site's operator runs themselves links the site's own
+    // privacy policy: that link is not a provider placeholder to ask for.
+    const operator = service.provider.siteOperator === true;
     const link =
-      linkIsPlaceholder(url) ||
-      (marked && (sitePolicies.includes(url) || !(provider || purpose)));
+      !operator &&
+      (linkIsPlaceholder(url) ||
+        (marked && (sitePolicies.includes(url) || !(provider || purpose))));
     const fields: ServiceDetail[] = [
       ...(provider ? (["provider"] as const) : []),
       ...(purpose ? (["purpose"] as const) : []),
@@ -351,9 +366,17 @@ export function liveConfig<
       .filter((service) => unnamed(service, config.languages))
       .map((service) => service.id),
   );
+  const hasSitePolicy = (Object.keys(config.texts) as Language[]).some(
+    (language) => siteLink(config.texts, language, "privacyPolicyUrl") !== null,
+  );
   for (const service of live.services) {
-    if (openLinks.has(service.id)) {
-      // Its pages in other languages go with it: no link while it is open.
+    if (
+      openLinks.has(service.id) ||
+      (service.provider.siteOperator === true && !hasSitePolicy)
+    ) {
+      // Its pages in other languages go with it: no link while it is open,
+      // and a service the site's operator runs themselves has no provider
+      // link while the site has no privacy policy.
       service.provider.privacyPolicyUrl = "";
       delete service.provider.privacyPolicyUrls;
     }
@@ -365,6 +388,9 @@ export function liveConfig<
       }
       service.provider.name = service.name;
     }
+    // The marker only lets the rules tell an explicit company from an open
+    // provider while `detailsMissing` marks a missing link; visitors get it not.
+    delete service.provider.named;
     setHeldPurpose(service);
     if (unnamedIds.has(service.id)) service.detailsMissing = true;
     else delete service.detailsMissing;

@@ -98,3 +98,44 @@ export const CONFIGURABLE_CATEGORIES: readonly ConfigurableCategory[] = [
   "marketing",
   "media",
 ];
+
+/**
+ * The reviewed purpose sentence visitors read for a service the owner
+ * assigned to a category in the unknown-tool card: the category's description
+ * from `DEFAULT_TEXTS`, in the functional category without its examples so it
+ * fits any tool (a badge as well as a chat). Our text, never the owner's
+ * edited category description; the owner picking it counts as the owner's
+ * choice of purpose.
+ */
+const categoryDescription = (
+  language: Language,
+  category: ConfigurableCategory,
+): string => {
+  const text = DEFAULT_TEXTS[language].categories[category];
+  if (!text) throw new Error(`no default text for category ${category}`);
+  return text.description;
+};
+
+export const CATEGORY_PURPOSES: Record<
+  Language,
+  Record<ConfigurableCategory, string>
+> = {
+  de: {
+    functional: "Ermöglicht zusätzliche Funktionen.",
+    analytics: categoryDescription("de", "analytics"),
+    marketing: categoryDescription("de", "marketing"),
+    media: categoryDescription("de", "media"),
+  },
+  en: {
+    functional: "Enables additional features.",
+    analytics: categoryDescription("en", "analytics"),
+    marketing: categoryDescription("en", "marketing"),
+    media: categoryDescription("en", "media"),
+  },
+};
+
+/** The reviewed purpose sentence of a category, in `language`. */
+export const categoryPurpose = (
+  language: Language,
+  category: ConfigurableCategory,
+): string => CATEGORY_PURPOSES[language][category];
