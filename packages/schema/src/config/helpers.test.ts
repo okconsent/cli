@@ -19,7 +19,11 @@ const service = (fields: Record<string, unknown>) => ({
 });
 
 const ui = (
-  firstLayer: { showReject: boolean; equalWeight: boolean },
+  firstLayer: {
+    showReject: boolean;
+    equalWeight: boolean;
+    equalSaveWeight?: boolean;
+  },
   requiresConsent = true,
   theme: { textColor: string; backgroundColor: string } = DEFAULT_THEME,
 ) =>
@@ -89,6 +93,14 @@ describe("complianceWarnings", () => {
   test("returns nothing for the compliant defaults", () => {
     expect(
       complianceWarnings(ui({ showReject: true, equalWeight: true })),
+    ).toEqual([]);
+  });
+
+  test("reports nothing for an unweighted save button", () => {
+    expect(
+      complianceWarnings(
+        ui({ showReject: true, equalWeight: true, equalSaveWeight: false }),
+      ),
     ).toEqual([]);
   });
 

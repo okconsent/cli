@@ -1,5 +1,6 @@
 import { parseArgs } from "node:util";
 import pkg from "../package.json" with { type: "json" };
+import { api } from "./commands/api";
 import { init } from "./commands/init";
 import { legal } from "./commands/legal";
 import { login } from "./commands/login";
@@ -17,9 +18,6 @@ type Options = NonNullable<Parameters<typeof parseArgs>[0]>["options"];
 const COMMON: NonNullable<Options> = {
   json: { type: "boolean" },
   help: { type: "boolean", short: "h" },
-  "api-url": { type: "string" },
-  "cdn-url": { type: "string" },
-  "dashboard-url": { type: "string" },
   organization: { type: "string" },
 };
 
@@ -36,9 +34,13 @@ const TIMEOUT: NonNullable<Options> = { timeout: { type: "string" } };
 
 const COMMANDS: Record<string, Command> = {
   login: {
-    summary: "Store an API key and organization",
-    usage: "login [--api-key <key>] [--organization <id>]",
-    options: { "api-key": { type: "string" } },
+    summary:
+      "Sign in through the browser, or store an API key and organization",
+    usage: "login [--api-key <key>] [--organization <id>] [--new]",
+    options: {
+      "api-key": { type: "string" },
+      new: { type: "boolean" },
+    },
     positionals: false,
     run: login,
   },
@@ -113,6 +115,14 @@ const COMMANDS: Record<string, Command> = {
     positionals: false,
     run: publish,
   },
+  api: {
+    summary:
+      "Send one request to the API with your key and print its answer as it comes",
+    usage: "api <METHOD> <path> [--data <json>]",
+    options: { data: { type: "string" } },
+    positionals: true,
+    run: api,
+  },
   legal: {
     summary:
       "Show the legal texts, or export a published one as Markdown or HTML",
@@ -143,13 +153,11 @@ function helpText(): string {
     "",
     "Options for every command:",
     "  --json                 Print one JSON object instead of text",
-    "  --api-url, --cdn-url, --dashboard-url <url>",
-    `                         Override the addresses (${ENV.apiUrl}, ${ENV.cdnUrl}, ${ENV.dashboardUrl})`,
     `  --organization <id>    Organization (${ENV.organization})`,
     "  -h, --help             Show help; with a command, its usage",
     "",
     `The API key is read from ${ENV.apiKey} or the file saved by \`login\`.`,
-    "Exit codes: 0 success, 1 failure, 2 approval required.",
+    "Exit codes: 0 success, 1 failure, 2 approval required or sign-in waiting.",
   ].join("\n");
 }
 
@@ -220,6 +228,8 @@ export async function run(argv: string[], runtime: Runtime): Promise<number> {
   const fail = (error: CliError): number => {
     if (json) {
       runtime.stdout(`${JSON.stringify(toJson(name, error), null, 2)}\n`);
+    } else if (error.exitCode === 2 && error.code === "sign_in_pending") {
+      runtime.stdout(`${error.message}\n`);
     } else if (error.exitCode === 2) {
       runtime.stdout(
         `Approval required.\n${error.message}\nWhen the owner has decided, run the same command again.\n`,

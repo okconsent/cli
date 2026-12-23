@@ -9,6 +9,11 @@
  * links in each language. A configuration an agent wrote without these marks has
  * none of them: only the marks count, and addresses on example.com.
  */
+import {
+  CONFIGURABLE_CATEGORIES,
+  resolveCategoryDescription,
+  resolveCategoryPurpose,
+} from "./default-texts";
 import { asksConsent } from "./holding";
 import { namesOf, type ServiceNames } from "./service-name";
 import { isPlaceholderPurpose, setHeldPurpose } from "./tracker";
@@ -60,6 +65,38 @@ export const providerIsSelfHostedPlaceholder = (service: {
   /^placeholder:\s*operator of the self-hosted\b/i.test(
     service.provider.name.trim(),
   );
+
+/**
+ * Whether the site's operator runs the service themselves: a provider the
+ * owner answered so (`siteOperator`), or a provider still naming the catalog's
+ * self-hosted placeholder while the catalog did not decide otherwise
+ * (`catalog`, carried by `withCatalogFacts`), and on the owner's own server
+ * (`onOwnServer`, the catalog's decision) for catalog services. The one rule
+ * for delivery and for configurations without catalog facts: there a provider
+ * still naming the placeholder is the site's operator until the owner names
+ * one.
+ */
+export function providerIsSelfRun(
+  service: {
+    provider: {
+      name: string;
+      siteOperator?: true | undefined;
+      catalog?: true | undefined;
+    };
+  },
+  onOwnServer?: boolean,
+): boolean {
+  if (onOwnServer !== undefined) {
+    return (
+      onOwnServer &&
+      (service.provider.siteOperator === true ||
+        providerIsSelfHostedPlaceholder(service))
+    );
+  }
+  if (service.provider.siteOperator === true) return true;
+  if (service.provider.catalog === true) return false;
+  return providerIsSelfHostedPlaceholder(service);
+}
 
 /** The address the catalog gives a service with no real privacy link, and the scan a site it cannot address: example.com is reserved, never a real page. */
 const linkIsPlaceholder = (url: string): boolean => {
@@ -345,7 +382,13 @@ export function openDetails(
  * (`companyUnknown`). A service nobody has named (`unnamed`) carries
  * `detailsMissing`, and no other does: in a site's script the mark means the
  * banner holds the service and never offers it (`asksConsent`, `canBeAllowed`).
- * Everything else is the configuration as it is.
+ * Generated texts are resolved here, not stored: a purpose or category
+ * description our defaults wrote follows the current category and whether the
+ * site's operator runs the service themselves (`siteOperator`); a handwritten
+ * text and a placeholder stay. The owner markers (`purposeOwner`,
+ * `descriptionOwner`) are removed from every service and category, necessary
+ * ones included, so no build path delivers them. Everything else is the
+ * configuration as it is.
  */
 export function liveConfig<
   T extends Pick<SiteConfig, "services" | "texts" | "languages">,
@@ -383,23 +426,83 @@ export function liveConfig<
     if (openProviders.has(service.id)) {
       // One on the owner's own server whose operator nobody has named is the
       // site's operator (`siteOperator`), which the banner names as such.
-      if (providerIsSelfHostedPlaceholder(service)) {
+      if (providerIsSelfRun(service)) {
         service.provider.siteOperator = true;
       }
       service.provider.name = service.name;
     }
-    // The marker only lets the rules tell an explicit company from an open
-    // provider while `detailsMissing` marks a missing link; visitors get it not.
+    // The markers only let the rules tell an explicit company from an open
+    // provider while `detailsMissing` marks a missing link and let the catalog
+    // decision lead the placeholder text; visitors get none of them.
     delete service.provider.named;
+    delete service.provider.catalog;
     setHeldPurpose(service);
     if (unnamedIds.has(service.id)) service.detailsMissing = true;
     else delete service.detailsMissing;
+    if (service.category !== "necessary") {
+      const selfRun = service.provider.siteOperator === true;
+      for (const [language, text] of Object.entries(service.disclosure)) {
+        if (!text || (language !== "de" && language !== "en")) continue;
+        const ownerWritten = text.purposeOwner === true;
+        const purpose = resolveCategoryPurpose(
+          language,
+          service.category,
+          text.purpose,
+          selfRun,
+          ownerWritten,
+        );
+        if (purpose !== undefined) text.purpose = purpose;
+      }
+    }
+    // The owner markers are ours, never the visitor's: resolved above, they
+    // leave every service, a necessary one included.
+    for (const text of Object.values(service.disclosure)) {
+      if (text) delete text.purposeOwner;
+    }
   }
   for (const language of Object.keys(live.texts) as Language[]) {
     const texts = live.texts[language];
     if (!texts) continue;
     for (const link of Object.values(SITE_LINK_TEXT)) {
       texts[link] = siteLink(config.texts, language, link) ?? "";
+    }
+    for (const category of CONFIGURABLE_CATEGORIES) {
+      const copy = texts.categories?.[category];
+      if (!copy) continue;
+      const offered = live.services.filter(
+        (service) =>
+          service.category === category &&
+          service.standby !== true &&
+          service.detailsMissing !== true,
+      );
+      // A player on stand-by of another company can join the category once
+      // the visitor allows it in its placeholder; a self-run description
+      // would then no longer be true for the settings' list.
+      const standbyOther = live.services.some(
+        (service) =>
+          service.category === category &&
+          service.standby === true &&
+          service.detailsMissing !== true &&
+          service.provider.siteOperator !== true,
+      );
+      const selfRun =
+        !standbyOther &&
+        offered.length > 0 &&
+        offered.every((service) => service.provider.siteOperator === true);
+      const ownerWritten = copy.descriptionOwner === true;
+      const description = resolveCategoryDescription(
+        language,
+        category,
+        copy.description,
+        selfRun,
+        ownerWritten,
+      );
+      if (description !== undefined) copy.description = description;
+    }
+    // The owner marker leaves every category, a necessary one included (it is
+    // not resolved).
+    for (const copy of Object.values(texts.categories ?? {})) {
+      if (copy) delete copy.descriptionOwner;
     }
   }
   return live;

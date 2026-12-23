@@ -2,11 +2,13 @@ import { describe, expect, test } from "vitest";
 import {
   findMatch,
   findOwners,
+  type HasAttributes,
   hasTrackingParameter,
   matchesPattern,
   nameSpecificity,
   type ResourceKind,
   type ResourceRule,
+  ruleHoldsElement,
   srcsetUrls,
 } from "./wildcard";
 
@@ -193,7 +195,8 @@ const ids = (
   rules: ResourceRule[],
   url: string,
   kind: ResourceKind = "script",
-) => findMatch(rules, kind, url, BASE)?.serviceIds ?? [];
+  element?: HasAttributes,
+) => findMatch(rules, kind, url, BASE, element)?.serviceIds ?? [];
 
 describe("findMatch: which services own a resource", () => {
   test("resolves relative and protocol-relative URLs against the base", () => {
@@ -251,6 +254,60 @@ describe("findMatch: which services own a resource", () => {
       null,
     );
     expect(findMatch(rules, "script", "http://", BASE)).toBe(null);
+  });
+
+  test("a rule with requiresAttribute holds only an element that carries that attribute with a value", () => {
+    const rules = [
+      rule("umami", "*/script.js", { requiresAttribute: "data-website-id" }),
+    ];
+    const tag = (attributes: Record<string, string>): HasAttributes => ({
+      getAttribute: (name) => attributes[name] ?? null,
+    });
+    const url = "https://stats.example/script.js";
+    expect(ids([...rules], url)).toEqual([]);
+    expect(ids([...rules], url, "script", tag({}))).toEqual([]);
+    expect(
+      ids([...rules], url, "script", tag({ "data-website-id": "" })),
+    ).toEqual([]);
+    expect(
+      ids([...rules], url, "script", tag({ "data-website-id": "abc-123" })),
+    ).toEqual(["umami"]);
+  });
+
+  test("a rule whose attribute is missing yields to another service's plain rule for the same URL, and vice versa", () => {
+    const rules = [
+      rule("umami", "*/script.js", { requiresAttribute: "data-website-id" }),
+      rule("site", "*"),
+    ];
+    const tag = (attributes: Record<string, string>): HasAttributes => ({
+      getAttribute: (name) => attributes[name] ?? null,
+    });
+    const url = "https://stats.example/script.js";
+    expect(
+      ids(rules, url, "script", tag({ "data-website-id": "abc" })),
+    ).toEqual(["umami"]);
+    expect(ids(rules, url, "script", tag({}))).toEqual(["site"]);
+  });
+});
+
+describe("ruleHoldsElement: whether a rule's tag attribute is on the element", () => {
+  const tag = (attributes: Record<string, string>): HasAttributes => ({
+    getAttribute: (name) => attributes[name] ?? null,
+  });
+
+  test("a rule without requiresAttribute holds every element", () => {
+    expect(ruleHoldsElement({})).toBe(true);
+    expect(ruleHoldsElement({ requiresAttribute: undefined })).toBe(true);
+  });
+
+  test("one with it only when the element carries it with a non-empty value", () => {
+    const rule = { requiresAttribute: "data-website-id" };
+    expect(ruleHoldsElement(rule)).toBe(false);
+    expect(ruleHoldsElement(rule, tag({}))).toBe(false);
+    expect(ruleHoldsElement(rule, tag({ "data-website-id": "" }))).toBe(false);
+    expect(ruleHoldsElement(rule, tag({ "data-website-id": "abc" }))).toBe(
+      true,
+    );
   });
 });
 

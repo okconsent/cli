@@ -4,12 +4,16 @@ export interface Runtime {
   cwd: string;
   fetch: typeof fetch;
   sleep: (ms: number) => Promise<void>;
+  /** Current time in milliseconds; defaults to the system clock. */
+  now?: () => number;
   /** Milliseconds between polls of a running scan. */
   pollIntervalMs: number;
   stdout: (text: string) => void;
   stderr: (text: string) => void;
-  /** Asks for a value without echoing it; undefined when nothing can be asked. */
-  prompt: (
+  /** Whether stdin and stdout are a terminal; absent means no terminal. */
+  terminal?: boolean;
+  /** Unused by the CLI; kept for runtimes built elsewhere. */
+  prompt?: (
     question: string,
     options: { secret: boolean },
   ) => Promise<string | undefined>;

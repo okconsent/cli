@@ -1,6 +1,27 @@
-import { approvalUrl } from "./defaults";
+import { approvalUrl, ENV, PRODUCT } from "./defaults";
 import { CliError, type Runtime } from "./runtime";
 import type { Credentials, Settings } from "./settings";
+
+/** `POST /v1/agent-sign-in`: a sign-in request for the owner to allow, with what the API stored for it. */
+export interface AgentSignInStart {
+  requestId: string;
+  code: string;
+  url: string;
+  expiresAt: string;
+  interval: number;
+  /** The organization the request is for; `null`: the owner chooses one when allowing it. */
+  organizationId: string | null;
+  /** The API address the request belongs to: it is collected there, and its key used there. */
+  apiUrl: string;
+}
+
+/** `POST /v1/agent-sign-in/collect` once the owner allowed: the key, shown once. */
+export interface AgentSignInKey {
+  key: string;
+  name: string;
+  organizationId: string;
+  expiresAt: string;
+}
 
 export interface Site {
   id: string;
@@ -133,6 +154,7 @@ interface RequestOptions {
   body?: unknown;
   query?: Record<string, string | number | undefined>;
   headers?: Record<string, string>;
+  signal?: AbortSignal;
 }
 
 /** The REST API as the CLI uses it: one organization, one API key, nothing else. */
@@ -143,8 +165,7 @@ export class ApiClient {
   /** Without an organization only `identity()` works; it tells which one the key acts for. */
   constructor(
     private readonly settings: Settings,
-    private readonly credentials: Pick<Credentials, "apiKey"> &
-      Partial<Credentials>,
+    private readonly credentials: Partial<Credentials>,
     private readonly runtime: Pick<Runtime, "fetch">,
   ) {
     this.root = settings.apiUrl.replace(/\/+$/, "");
@@ -152,12 +173,34 @@ export class ApiClient {
   }
 
   /** The organization of the API key and the key's metadata. */
-  identity() {
-    return this.get<Identity>("/v1/api-key");
+  identity(signal?: AbortSignal) {
+    return this.get<Identity>("/v1/api-key", undefined, signal);
   }
 
-  get<T>(path: string, query?: RequestOptions["query"]) {
-    return this.request<T>("GET", path, query ? { query } : {});
+  /**
+   * Start a browser sign-in for an agent (public route, no key), for the
+   * organization asked for; the API stores it, and only its owners can allow it.
+   */
+  startAgentSignIn(organizationId?: string, signal?: AbortSignal) {
+    return this.request<AgentSignInStart>("POST", "/v1/agent-sign-in", {
+      body: organizationId ? { organizationId } : undefined,
+      ...(signal ? { signal } : {}),
+    });
+  }
+
+  /** Collect the key of a sign-in once an owner allowed it (public route, no key); the API knows its organization. */
+  collectAgentSignIn(requestId: string, signal?: AbortSignal) {
+    return this.request<AgentSignInKey>("POST", "/v1/agent-sign-in/collect", {
+      body: { requestId },
+      ...(signal ? { signal } : {}),
+    });
+  }
+
+  get<T>(path: string, query?: RequestOptions["query"], signal?: AbortSignal) {
+    return this.request<T>("GET", path, {
+      ...(query ? { query } : {}),
+      ...(signal ? { signal } : {}),
+    });
   }
 
   post<T>(path: string, body: unknown, headers?: Record<string, string>) {
@@ -197,11 +240,41 @@ export class ApiClient {
     return (await this.exchange<T>(method, path, options)).body;
   }
 
+  /**
+   * One request as given and its answer as it came: the status and the text.
+   * A refused answer throws as for every other call.
+   */
+  async send(
+    method: string,
+    path: string,
+    body?: unknown,
+  ): Promise<{ status: number; text: string }> {
+    const { response, text } = await this.answer(
+      method,
+      path,
+      body === undefined ? {} : { body },
+    );
+    return { status: response.status, text };
+  }
+
   private async exchange<T>(
     method: string,
     path: string,
     options: RequestOptions,
   ): Promise<{ body: T; etag: string | null }> {
+    const { response, text } = await this.answer(method, path, options);
+    return {
+      body: (text ? JSON.parse(text) : null) as T,
+      etag: response.headers.get("etag"),
+    };
+  }
+
+  /** Sends the request; an answer that is not OK throws the CLI's error for it. */
+  private async answer(
+    method: string,
+    path: string,
+    options: RequestOptions,
+  ): Promise<{ response: Response; text: string }> {
     // Paths below the organization are relative; `/v1/…` is absolute.
     const url = new URL(
       path.startsWith("/v1/") ? `${this.root}${path}` : `${this.base}${path}`,
@@ -214,7 +287,9 @@ export class ApiClient {
       response = await this.runtime.fetch(url, {
         method,
         headers: {
-          authorization: `Bearer ${this.credentials.apiKey}`,
+          ...(this.credentials.apiKey
+            ? { authorization: `Bearer ${this.credentials.apiKey}` }
+            : {}),
           accept: "application/json",
           ...(options.body !== undefined
             ? { "content-type": "application/json" }
@@ -224,6 +299,7 @@ export class ApiClient {
         ...(options.body !== undefined
           ? { body: JSON.stringify(options.body) }
           : {}),
+        ...(options.signal ? { signal: options.signal } : {}),
       });
     } catch (error) {
       throw new CliError(
@@ -232,12 +308,7 @@ export class ApiClient {
       );
     }
     const text = await response.text();
-    if (response.ok) {
-      return {
-        body: (text ? JSON.parse(text) : null) as T,
-        etag: response.headers.get("etag"),
-      };
-    }
+    if (response.ok) return { response, text };
     throw this.toError(response.status, text);
   }
 
@@ -281,10 +352,25 @@ export class ApiClient {
     if (status === 401) {
       return new CliError(
         "unauthenticated",
-        "The API rejected the API key. Run `okconsent login` with a valid key.",
+        this.unauthenticatedMessage(),
         details,
       );
     }
     return new CliError(code, message, details);
+  }
+
+  /** Where the refused key came from, and what to do about it. */
+  private unauthenticatedMessage(): string {
+    const login = `Run \`${PRODUCT} login\` and send the owner the link it prints.`;
+    switch (this.settings.apiKeySource) {
+      case "env":
+        return `No access to OKConsent. The API rejected the key in ${ENV.apiKey}. Fix or unset that variable before running \`${PRODUCT} login\`, then send the owner the link it prints.`;
+      case "flag":
+        return `No access to OKConsent. The API rejected the key passed with --api-key. Check it, or ${login.charAt(0).toLowerCase()}${login.slice(1)}`;
+      case "stored":
+        return `No access to OKConsent. The API rejected the stored key. ${login}`;
+      default:
+        return `No access to OKConsent. ${login}`;
+    }
   }
 }

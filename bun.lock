@@ -14,7 +14,7 @@
     },
     "packages/cli": {
       "name": "@okconsent/cli",
-      "version": "0.3.1",
+      "version": "0.4.0",
       "bin": {
         "okconsent": "dist/main.js",
       },
@@ -35,6 +35,7 @@
     },
   },
   "overrides": {
+    "domutils": "^4.1.0",
     "tar": "^8.0.4",
   },
   "packages": {

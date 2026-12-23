@@ -1,5 +1,34 @@
 import { describe, expect, test } from "vitest";
-import { namesHost } from "./rules";
+import { namesHost, resourceRuleSchema } from "./rules";
+
+describe("a resource rule's requiresAttribute", () => {
+  test("accepts a lower-case element attribute name beside the pattern", () => {
+    expect(
+      resourceRuleSchema.parse({
+        pattern: "*/script.js",
+        requiresAttribute: "data-website-id",
+      }),
+    ).toEqual({
+      pattern: "*/script.js",
+      requiresAttribute: "data-website-id",
+    });
+  });
+
+  test.each([
+    "",
+    "Data-Website-Id",
+    "data website",
+    "data-website-id=1",
+    "1data",
+  ])("refuses %j", (requiresAttribute) => {
+    expect(
+      resourceRuleSchema.safeParse({
+        pattern: "*/script.js",
+        requiresAttribute,
+      }).success,
+    ).toBe(false);
+  });
+});
 
 describe("namesHost", () => {
   test.each([

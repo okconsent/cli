@@ -122,7 +122,12 @@ export async function legal(runtime: Runtime, args: Args): Promise<Outcome> {
       data: {
         siteId: list.siteId,
         reviewNotice: list.reviewNotice,
-        readiness: list.readiness,
+        // The API also reports per-text readiness (`types`); the CLI's
+        // published JSON keeps readiness as `{ ready, reasons }`.
+        readiness: {
+          ready: list.readiness.ready,
+          reasons: list.readiness.reasons,
+        },
         documents: list.documents.map((document) => ({
           type: document.type,
           freshness: document.freshness,

@@ -84,6 +84,10 @@
                 "type": "boolean",
                 "const": true
               },
+              "catalog": {
+                "type": "boolean",
+                "const": true
+              },
               "named": {
                 "type": "boolean",
                 "const": true
@@ -136,6 +140,11 @@
                     "action": {
                       "type": "string",
                       "enum": ["queue", "drop"]
+                    },
+                    "requiresAttribute": {
+                      "type": "string",
+                      "maxLength": 256,
+                      "pattern": "^[a-z][a-z0-9-]*$"
                     }
                   },
                   "required": ["pattern"],
@@ -388,6 +397,10 @@
                     "minLength": 1,
                     "maxLength": 2000,
                     "description": "Free text, or the literal \"unknown\" when the fact is not established."
+                  },
+                  "purposeOwner": {
+                    "type": "boolean",
+                    "const": true
                   }
                 },
                 "required": [
@@ -427,6 +440,10 @@
                     "minLength": 1,
                     "maxLength": 2000,
                     "description": "Free text, or the literal \"unknown\" when the fact is not established."
+                  },
+                  "purposeOwner": {
+                    "type": "boolean",
+                    "const": true
                   }
                 },
                 "required": [
@@ -539,6 +556,10 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 1000
+                    },
+                    "descriptionOwner": {
+                      "type": "boolean",
+                      "const": true
                     }
                   },
                   "required": ["label", "description"],
@@ -556,6 +577,10 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 1000
+                    },
+                    "descriptionOwner": {
+                      "type": "boolean",
+                      "const": true
                     }
                   },
                   "required": ["label", "description"],
@@ -573,6 +598,10 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 1000
+                    },
+                    "descriptionOwner": {
+                      "type": "boolean",
+                      "const": true
                     }
                   },
                   "required": ["label", "description"],
@@ -590,6 +619,10 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 1000
+                    },
+                    "descriptionOwner": {
+                      "type": "boolean",
+                      "const": true
                     }
                   },
                   "required": ["label", "description"],
@@ -607,6 +640,10 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 1000
+                    },
+                    "descriptionOwner": {
+                      "type": "boolean",
+                      "const": true
                     }
                   },
                   "required": ["label", "description"],
@@ -699,6 +736,10 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 1000
+                    },
+                    "descriptionOwner": {
+                      "type": "boolean",
+                      "const": true
                     }
                   },
                   "required": ["label", "description"],
@@ -716,6 +757,10 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 1000
+                    },
+                    "descriptionOwner": {
+                      "type": "boolean",
+                      "const": true
                     }
                   },
                   "required": ["label", "description"],
@@ -733,6 +778,10 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 1000
+                    },
+                    "descriptionOwner": {
+                      "type": "boolean",
+                      "const": true
                     }
                   },
                   "required": ["label", "description"],
@@ -750,6 +799,10 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 1000
+                    },
+                    "descriptionOwner": {
+                      "type": "boolean",
+                      "const": true
                     }
                   },
                   "required": ["label", "description"],
@@ -767,6 +820,10 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 1000
+                    },
+                    "descriptionOwner": {
+                      "type": "boolean",
+                      "const": true
                     }
                   },
                   "required": ["label", "description"],
@@ -822,7 +879,8 @@
         },
         "firstLayer": {
           "showReject": true,
-          "equalWeight": true
+          "equalWeight": true,
+          "equalSaveWeight": true
         },
         "floatingButton": true
       },
@@ -924,7 +982,8 @@
         "firstLayer": {
           "default": {
             "showReject": true,
-            "equalWeight": true
+            "equalWeight": true,
+            "equalSaveWeight": true
           },
           "type": "object",
           "properties": {
@@ -933,6 +992,10 @@
               "type": "boolean"
             },
             "equalWeight": {
+              "default": true,
+              "type": "boolean"
+            },
+            "equalSaveWeight": {
               "default": true,
               "type": "boolean"
             }

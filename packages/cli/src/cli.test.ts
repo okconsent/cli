@@ -12,6 +12,7 @@ import {
   expect,
   it,
 } from "vitest";
+import { retryCommand } from "./commands/owner-wait";
 import {
   apiError,
   fakeSite,
@@ -51,6 +52,10 @@ const cli = (
 
 const requestLines = () =>
   api.requests.map((request) => `${request.method} ${request.path}`);
+
+/** JSON with the mock API's address replaced, so snapshots do not change with its port. */
+const withApiPlaceholder = (value: unknown) =>
+  JSON.parse(JSON.stringify(value).split(api.url).join("<api>"));
 
 /** Findings as the scanner's report stores them: technical facts first, then legal assessments. */
 const FINDINGS = [
@@ -187,6 +192,19 @@ describe("login", () => {
     OKCONSENT_API_KEY: undefined,
     OKCONSENT_ORGANIZATION: undefined,
   };
+  const START = {
+    requestId: "req_secret_1",
+    code: "WDJB-MJHT",
+    url: "https://app.test/connect?code=WDJB-MJHT",
+    expiresAt: "2026-12-21T15:57:00.000Z",
+    interval: 5,
+  };
+  /** The start's answer with what the API stored; the config file keeps a waiting sign-in as exactly this. */
+  const startAnswer = () => ({
+    ...START,
+    organizationId: null,
+    apiUrl: api.url,
+  });
 
   it("checks the key, stores it for the user only and never prints it", async () => {
     const result = await cli(["login", "--json"], {
@@ -206,39 +224,38 @@ describe("login", () => {
     expect(api.requests[0]?.headers.authorization).toBe("Bearer okc_from_env");
   });
 
-  it("takes the key from --api-key or asks for it, and learns the organization from the API", async () => {
+  it("takes the key from --api-key and learns the organization from the API", async () => {
     expect(
       (await cli(["login", "--api-key", "okc_flag"], { env: withoutEnv })).code,
     ).toBe(0);
     expect(requestLines()).toEqual(["GET /v1/api-key", "GET /"]);
     expect(api.requests[0]?.headers.authorization).toBe("Bearer okc_flag");
-
-    const asked = await cli(["login"], {
-      env: withoutEnv,
-      answers: ["okc_prompted"],
-    });
-    expect(asked.code).toBe(0);
-    expect(api.requests.at(-1)?.headers.authorization).toBe(
-      "Bearer okc_prompted",
-    );
     expect(
       JSON.parse(await readFile(join(configDir, "config.json"), "utf8")),
-    ).toEqual({ apiKey: "okc_prompted", organizationId: ORGANIZATION });
+    ).toEqual({
+      apiKey: "okc_flag",
+      organizationId: ORGANIZATION,
+      apiUrl: api.url,
+    });
   });
 
   it("keeps --organization as a check against the key", async () => {
-    const same = await cli(["login", "--organization", ORGANIZATION], {
-      env: withoutEnv,
-      answers: ["okc_flag"],
-    });
+    const same = await cli(
+      ["login", "--api-key", "okc_flag", "--organization", ORGANIZATION],
+      { env: withoutEnv },
+    );
     expect(same.code).toBe(0);
 
     const other = await cli(
-      ["login", "--organization", "org_other", "--json"],
-      {
-        env: withoutEnv,
-        answers: ["okc_flag"],
-      },
+      [
+        "login",
+        "--api-key",
+        "okc_flag",
+        "--organization",
+        "org_other",
+        "--json",
+      ],
+      { env: withoutEnv },
     );
     expect(other.code).toBe(1);
     expect(other.json).toMatchObject({
@@ -249,10 +266,154 @@ describe("login", () => {
     });
   });
 
-  it("fails when nothing can supply the key", async () => {
+  it("starts a browser sign-in and returns at once with --json, saving the waiting request", async () => {
+    api.on("POST /v1/agent-sign-in", { status: 201, body: startAnswer() });
+    const sleeps: number[] = [];
+    const result = await cli(["login", "--json"], {
+      env: withoutEnv,
+      terminal: true,
+      sleeps,
+    });
+    expect(result.code).toBe(2);
+    expect(withApiPlaceholder(result.json)).toMatchSnapshot();
+    expect(result.json).toMatchObject({
+      ok: false,
+      command: "login",
+      error: {
+        code: "sign_in_pending",
+        details: {
+          url: START.url,
+          code: START.code,
+          expiresAt: START.expiresAt,
+          next: "okconsent login",
+        },
+      },
+    });
+    expect(sleeps).toEqual([]);
+    expect(result.stdout).not.toContain(START.requestId);
+    expect(result.stderr).toBe("");
+    expect(requestLines()).toEqual(["POST /v1/agent-sign-in"]);
+    expect(
+      JSON.parse(await readFile(join(configDir, "config.json"), "utf8")),
+    ).toEqual({ signIn: startAnswer() });
+    expect((await stat(join(configDir, "config.json"))).mode & 0o777).toBe(
+      0o600,
+    );
+  });
+
+  it("starts a browser sign-in without a terminal and prints the link and code", async () => {
+    api.on("POST /v1/agent-sign-in", { status: 201, body: startAnswer() });
+    const result = await cli(["login"], { env: withoutEnv });
+    expect(result.code).toBe(2);
+    expect(result.stdout).toContain(START.url);
+    expect(result.stdout).toContain(START.code);
+    expect(result.stdout).toContain("okconsent login");
+    expect(result.stdout).not.toContain(START.requestId);
+    expect(result.stderr).toBe("");
+  });
+
+  it("stops when a stored key works, unless --new starts a new sign-in", async () => {
+    await writeFile(
+      join(configDir, "config.json"),
+      JSON.stringify({
+        apiKey: API_KEY,
+        organizationId: ORGANIZATION,
+        apiUrl: api.url,
+      }),
+    );
+    const storedText = await cli(["login"], { env: withoutEnv });
+    expect(storedText.code).toBe(0);
+    expect(storedText.stdout).toBe(
+      'Already signed in to Test organization (org_1) as "agent".\nRun `okconsent login --new` to sign in again, for another organization.\n',
+    );
+    expect(storedText.stdout).not.toContain(API_KEY);
+
+    api.requests.length = 0;
+    api.on("POST /v1/agent-sign-in", { status: 201, body: startAnswer() });
+    const fresh = await cli(["login", "--new", "--json"], {
+      env: withoutEnv,
+    });
+    expect(fresh.code).toBe(2);
+    expect(fresh.json).toMatchObject({
+      error: {
+        code: "sign_in_pending",
+        details: { next: "okconsent login" },
+      },
+    });
+    expect(requestLines()).toEqual(["POST /v1/agent-sign-in"]);
+    expect(
+      JSON.parse(await readFile(join(configDir, "config.json"), "utf8")),
+    ).toEqual({
+      apiKey: API_KEY,
+      organizationId: ORGANIZATION,
+      apiUrl: api.url,
+      signIn: startAnswer(),
+    });
+  });
+
+  it("starts a new sign-in when the stored key no longer works", async () => {
+    await writeFile(
+      join(configDir, "config.json"),
+      JSON.stringify({
+        apiKey: "okc_expired",
+        organizationId: ORGANIZATION,
+        apiUrl: api.url,
+      }),
+    );
+    api.on(
+      "GET /v1/api-key",
+      apiError(401, "unauthenticated", "Invalid API key"),
+    );
+    api.on("POST /v1/agent-sign-in", { status: 201, body: startAnswer() });
     const result = await cli(["login", "--json"], { env: withoutEnv });
-    expect(result.code).toBe(1);
-    expect(result.json).toMatchObject({ error: { code: "missing_input" } });
+    expect(result.code).toBe(2);
+    expect(result.json).toMatchObject({
+      error: { code: "sign_in_pending" },
+    });
+    expect(requestLines()).toEqual([
+      "GET /v1/api-key",
+      "POST /v1/agent-sign-in",
+    ]);
+  });
+
+  it("stores a collected key and organization for the user only and prints its name", async () => {
+    const collected = {
+      key: "okc_collected_secret",
+      name: "AI agent (connected on 21 Dec)",
+      organizationId: ORGANIZATION,
+      expiresAt: "2027-03-21T00:00:00.000Z",
+    };
+    await writeFile(
+      join(configDir, "config.json"),
+      JSON.stringify({ signIn: startAnswer() }),
+    );
+    api.on("POST /v1/agent-sign-in/collect", { status: 200, body: collected });
+    const result = await cli(["login", "--json"], { env: withoutEnv });
+    expect(result.code).toBe(0);
+    expect(result.stdout).not.toContain(collected.key);
+    expect(result.stdout).not.toContain(START.requestId);
+    expect({
+      ...result.json,
+      apiUrl: result.json.apiUrl === api.url ? "<api>" : result.json.apiUrl,
+      configPath: String(result.json.configPath).replace(configDir, "<config>"),
+    }).toMatchSnapshot();
+    expect(result.json).toMatchObject({
+      ok: true,
+      command: "login",
+      organization: { id: ORGANIZATION, name: "Test organization" },
+      apiKey: { name: collected.name, expiresAt: collected.expiresAt },
+    });
+    expect(
+      JSON.parse(await readFile(join(configDir, "config.json"), "utf8")),
+    ).toEqual({
+      apiKey: collected.key,
+      organizationId: ORGANIZATION,
+      apiUrl: api.url,
+    });
+    expect((await stat(join(configDir, "config.json"))).mode & 0o777).toBe(
+      0o600,
+    );
+    expect(requestLines()).toEqual(["POST /v1/agent-sign-in/collect", "GET /"]);
   });
 
   it("rejects a key the API does not accept", async () => {
@@ -263,7 +424,53 @@ describe("login", () => {
     const result = await cli(["login", "--json"]);
     expect(result.code).toBe(1);
     expect(result.json).toMatchObject({ error: { code: "unauthenticated" } });
+    expect((result.json.error as { message: string }).message).toContain(
+      "OKCONSENT_API_KEY",
+    );
     await expect(stat(join(configDir, "config.json"))).rejects.toThrow();
+  });
+
+  it("names where a refused key came from", async () => {
+    api.on(
+      "GET /v1/api-key",
+      apiError(401, "unauthenticated", "Invalid API key"),
+    );
+    const fromEnv = await cli(["login", "--json"]);
+    expect(fromEnv.json).toMatchObject({
+      error: { code: "unauthenticated" },
+    });
+    expect((fromEnv.json.error as { message: string }).message).toBe(
+      "No access to OKConsent. The API rejected the key in OKCONSENT_API_KEY. Fix or unset that variable before running `okconsent login`, then send the owner the link it prints.",
+    );
+    const fromFlag = await cli(["login", "--api-key", "okc_flag", "--json"], {
+      env: withoutEnv,
+    });
+    expect(fromFlag.json).toMatchObject({
+      error: {
+        code: "unauthenticated",
+        message: expect.stringContaining("--api-key"),
+      },
+    });
+
+    await writeFile(
+      join(configDir, "config.json"),
+      JSON.stringify({
+        apiKey: "okc_stored",
+        organizationId: ORGANIZATION,
+        apiUrl: api.url,
+      }),
+    );
+    api.on("GET /sites/:siteId", apiError(401, "unauthenticated", "No access"));
+    const fromStore = await cli(["status", "--json"], { env: withoutEnv });
+    expect(fromStore.json).toMatchObject({
+      error: {
+        code: "unauthenticated",
+        message: expect.stringContaining("stored key"),
+      },
+    });
+    expect((fromStore.json.error as { message: string }).message).toContain(
+      "okconsent login",
+    );
   });
 
   it("is used by later commands, and the environment variable overrides it", async () => {
@@ -1007,7 +1214,15 @@ function serveLegal(published = true) {
     body: {
       siteId: "site_1",
       reviewNotice: REVIEW_NOTICE,
-      readiness: { ready: true, reasons: [] },
+      readiness: {
+        ready: true,
+        reasons: [],
+        types: {
+          "privacy-policy": { ready: true, reasons: [] },
+          "cookie-disclosure": { ready: true, reasons: [] },
+          impressum: { ready: true, reasons: [] },
+        },
+      },
       documents: [
         {
           type: "privacy-policy",
@@ -1692,17 +1907,6 @@ describe("the command line", () => {
     expect((await cli(["status"], { cwd: nested })).code).toBe(0);
   });
 
-  it("reports an unreachable API", async () => {
-    const result = await cli([
-      "status",
-      "--api-url",
-      "http://127.0.0.1:1",
-      "--json",
-    ]);
-    expect(result.code).toBe(1);
-    expect(result.json).toMatchObject({ error: { code: "network_error" } });
-  });
-
   it("reports API errors with their code", async () => {
     api.on("GET /sites/:siteId", apiError(404, "not_found", "Site not found"));
     const result = await cli(["status", "--json"]);
@@ -1710,5 +1914,208 @@ describe("the command line", () => {
     expect(result.json).toMatchObject({
       error: { code: "not_found", message: "Site not found" },
     });
+  });
+});
+
+describe("`--api-url` is not part of the public command line: not in the help, the docs or the published contract; our own tests reach a local server through an environment variable that is in neither the help nor the docs.", () => {
+  const HIDDEN = ["--api-url", "OKCONSENT_API_URL"];
+  const COMMANDS = [
+    "login",
+    "init",
+    "scan",
+    "verify",
+    "service",
+    "status",
+    "publish",
+    "api",
+    "legal",
+  ];
+
+  it("refuses --api-url as an unknown option on every command, before sending anything", async () => {
+    for (const command of COMMANDS) {
+      api.requests.length = 0;
+      const result = await cli([
+        command,
+        "--api-url",
+        "http://127.0.0.1:1",
+        "--json",
+      ]);
+      expect(result.code).toBe(1);
+      expect(result.json).toMatchObject({
+        ok: false,
+        command,
+        error: {
+          code: "usage_error",
+          message: expect.stringContaining("Unknown option '--api-url'"),
+        },
+      });
+      expect(api.requests).toEqual([]);
+    }
+  });
+
+  it("leaves --api-url and its variable out of the help", async () => {
+    for (const argv of [["--help"], ...COMMANDS.map((c) => [c, "--help"])]) {
+      const help = await cli(argv);
+      expect(help.code).toBe(0);
+      for (const hidden of HIDDEN) expect(help.stdout).not.toContain(hidden);
+    }
+  });
+
+  it("never puts --api-url into the command publish prints to run next", () => {
+    const next = retryCommand(
+      {
+        positionals: [],
+        values: { "api-url": "https://api.test", organization: "org_1" },
+      },
+      "site_1",
+      3,
+    );
+    expect(next).toBe(
+      "npx --yes @okconsent/cli publish --site site_1 --version 3 --links-sent --organization org_1",
+    );
+  });
+
+  it("reaches a local server through OKCONSENT_API_URL", async () => {
+    serveEmptySite();
+    const reached = await cli(["status", "--json"], {
+      env: { OKCONSENT_API_URL: api.url },
+    });
+    expect(reached.code).toBe(0);
+    expect(requestLines()).toContain("GET /sites/site_1");
+
+    const unreachable = await cli(["status", "--json"], {
+      env: { OKCONSENT_API_URL: "http://127.0.0.1:1" },
+    });
+    expect(unreachable.code).toBe(1);
+    expect(unreachable.json).toMatchObject({
+      error: {
+        code: "network_error",
+        message: expect.stringContaining(
+          "Cannot reach the API at http://127.0.0.1:1",
+        ),
+      },
+    });
+  });
+
+  describe("`--cdn-url` and `--dashboard-url` go out of the public command line too, for the same reason as `--api-url` (rule 3 covers all three); our tests set them through environment variables that are in neither the help nor the docs.", () => {
+    const FLAGS = ["--cdn-url", "--dashboard-url"];
+    const ALSO_HIDDEN = [
+      ...FLAGS,
+      "OKCONSENT_CDN_URL",
+      "OKCONSENT_DASHBOARD_URL",
+    ];
+
+    it("refuses --cdn-url and --dashboard-url as unknown options on every command, before sending anything", async () => {
+      for (const option of FLAGS) {
+        for (const command of COMMANDS) {
+          api.requests.length = 0;
+          const result = await cli([
+            command,
+            option,
+            "https://elsewhere.test",
+            "--json",
+          ]);
+          expect(result.code).toBe(1);
+          expect(result.json).toMatchObject({
+            command,
+            error: {
+              code: "usage_error",
+              message: expect.stringContaining(`Unknown option '${option}'`),
+            },
+          });
+          expect(api.requests).toEqual([]);
+        }
+      }
+    });
+
+    it("leaves them and their variables out of the help", async () => {
+      for (const argv of [["--help"], ...COMMANDS.map((c) => [c, "--help"])]) {
+        const help = await cli(argv);
+        for (const hidden of ALSO_HIDDEN) {
+          expect(help.stdout).not.toContain(hidden);
+        }
+      }
+    });
+
+    it("never puts them into the command publish prints to run next", () => {
+      const next = retryCommand(
+        {
+          positionals: [],
+          values: {
+            "cdn-url": "https://cdn.test",
+            "dashboard-url": "https://app.test",
+          },
+        },
+        "site_1",
+        3,
+      );
+      expect(next).toBe(
+        "npx --yes @okconsent/cli publish --site site_1 --version 3 --links-sent",
+      );
+    });
+
+    it("takes the script's and the approval link's addresses from OKCONSENT_CDN_URL and OKCONSENT_DASHBOARD_URL", async () => {
+      serveEmptySite();
+      api.on("GET /approvals", {
+        status: 200,
+        body: {
+          approvals: [
+            {
+              id: "apr_1",
+              siteId: "site_1",
+              kind: "publish-live",
+              status: "pending",
+              createdAt: "2026-01-01T00:00:00.000Z",
+            },
+          ],
+        },
+      });
+      const result = await cli(["status"], {
+        env: {
+          OKCONSENT_CDN_URL: "https://cdn.elsewhere.test",
+          OKCONSENT_DASHBOARD_URL: "https://app.elsewhere.test",
+        },
+      });
+      expect(result.code).toBe(0);
+      expect(result.stdout).toContain(
+        "Script: https://cdn.elsewhere.test/s/site_1.js",
+      );
+      expect(result.stdout).toContain(
+        `https://app.elsewhere.test/organizations/${ORGANIZATION}/approvals/apr_1`,
+      );
+    });
+  });
+});
+
+describe("a stored key is never sent to an API address other than the one it was collected at", () => {
+  it("answers not_logged_in and sends nothing when OKCONSENT_API_URL points elsewhere", async () => {
+    await writeFile(
+      join(configDir, "config.json"),
+      JSON.stringify({
+        apiKey: "okc_collected_at_the_mock",
+        organizationId: ORGANIZATION,
+        apiUrl: api.url,
+      }),
+    );
+    const sent: string[] = [];
+    const recording: typeof fetch = (input) => {
+      sent.push(String(input));
+      return Promise.reject(new TypeError("fetch failed"));
+    };
+    for (const argv of [
+      ["api", "GET", "/v1/api-key"],
+      ["status", "--site", "site_1"],
+    ]) {
+      const result = await cli([...argv, "--json"], {
+        env: {
+          OKCONSENT_API_KEY: undefined,
+          OKCONSENT_API_URL: "https://elsewhere.test",
+        },
+        fetch: recording,
+      });
+      expect(result.code).toBe(1);
+      expect(result.json).toMatchObject({ error: { code: "not_logged_in" } });
+    }
+    expect(sent).toEqual([]);
   });
 });

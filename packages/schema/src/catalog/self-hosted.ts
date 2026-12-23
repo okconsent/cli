@@ -14,6 +14,7 @@ interface WithVariant {
         provider: { name: string };
         hostedServiceName?: string | undefined;
         byDefault?: true | undefined;
+        formerDisclosure?: unknown;
       }
     | undefined;
 }
@@ -26,15 +27,25 @@ interface WithVariant {
  */
 export function asSelfHosted<E extends WithVariant>(entry: E): E {
   if (!entry.selfHosted) return entry;
-  // The variant's provider, texts and facts have the entry's own types
-  // (`selfHostedSchema`); the vendor's hosted service's name and when a
+  // The variant's provider, texts, former texts and facts have the entry's own
+  // types (`selfHostedSchema`); the vendor's hosted service's name and when a
   // proposal gives the variant are no fields of it.
   const {
     hostedServiceName: _,
     byDefault: _byDefault,
+    formerDisclosure: _former,
     ...variant
   } = entry.selfHosted;
-  return { ...entry, ...variant } as E;
+  const { formerDisclosure: _entryFormer, ...rest } = entry as E & {
+    formerDisclosure?: unknown;
+  };
+  return {
+    ...rest,
+    ...variant,
+    ...(entry.selfHosted.formerDisclosure !== undefined && {
+      formerDisclosure: entry.selfHosted.formerDisclosure,
+    }),
+  } as E;
 }
 
 /**

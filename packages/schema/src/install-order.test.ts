@@ -1,7 +1,9 @@
 import { describe, expect, test } from "vitest";
 import {
   countsBeforeOurs,
+  JAVASCRIPT_TYPES,
   platformFile,
+  runsCode,
   type ScriptBefore,
   SHOPIFY_EXIT_INTERSTITIAL,
 } from "./install-order";
@@ -27,8 +29,8 @@ const JIMDO = [CKIES, COOKIE_CONTROL, ...INLINE, WEB, AT];
 // The same markup as a Jimdo page's head; this package imports nothing
 // outside itself.
 /** Which of the scripts above ours count, on this page. */
-const counting = (before: readonly ScriptBefore[]) =>
-  before.filter((script) => countsBeforeOurs(script, before));
+const counting = (before: readonly ScriptBefore[], origin?: string | null) =>
+  before.filter((script) => countsBeforeOurs(script, before, origin));
 
 describe("countsBeforeOurs on a Jimdo Creator page", () => {
   test("Jimdo's own scripts above Edit Head do not count, each by its name", () => {
@@ -316,6 +318,45 @@ describe("countsBeforeOurs", () => {
     expect(counting(code)).toEqual(code);
   });
 
+  test("the JavaScript MIME types are exactly the HTML standard's list", () => {
+    expect([...JAVASCRIPT_TYPES].sort()).toEqual(
+      [
+        "application/ecmascript",
+        "application/javascript",
+        "application/x-ecmascript",
+        "application/x-javascript",
+        "text/ecmascript",
+        "text/javascript",
+        "text/javascript1.0",
+        "text/javascript1.1",
+        "text/javascript1.2",
+        "text/javascript1.3",
+        "text/javascript1.4",
+        "text/javascript1.5",
+        "text/jscript",
+        "text/livescript",
+        "text/x-ecmascript",
+        "text/x-javascript",
+      ].sort(),
+    );
+    for (const type of [
+      "text/javascript1.0",
+      "text/javascript1.5",
+      "text/x-javascript",
+      "application/x-javascript",
+    ]) {
+      expect(runsCode({ type }), type).toBe(true);
+    }
+    for (const type of [
+      "application/javascript1.0",
+      "application/x-livescript",
+      "text/x-jscript",
+      "text/javascript1.6",
+    ]) {
+      expect(runsCode({ type }), type).toBe(false);
+    }
+  });
+
   test("any other script before ours counts, also another of Shopify's", () => {
     const others = [
       { dataset: {} },
@@ -324,5 +365,119 @@ describe("countsBeforeOurs", () => {
       attributed("shopify.exit_interstitial "),
     ];
     expect(counting(others)).toEqual(others);
+  });
+});
+
+describe("countsBeforeOurs on a Next.js App Router page", () => {
+  const SITE = "https://shop.example";
+  const chunk = (path: string) => src(`${SITE}${path}`);
+  const CHUNKS = [
+    chunk("/_next/static/chunks/a.js"),
+    chunk("/_next/static/chunks/b.js?dpl=1"),
+    chunk("/shop/_next/static/chunks/c.js"),
+  ];
+
+  test("Next's own chunks before ours do not count, behind the site's basePath or not", () => {
+    expect(counting(CHUNKS, SITE)).toEqual([]);
+  });
+
+  test.each([
+    "/_next/static/chunks/a.js",
+    "/_next/static/chunks/webpack-abc123.js",
+    "/_next/static/chunks/main-app-1a2b3c.js",
+    "/_next/static/chunks/app/layout-abc123.js",
+    "/_next/static/chunks/0od.e4.nsryo4.js",
+    "/_next/static/chunks/4b9b41aaa062cbbfeff4add70f256968c51ece5d.4d708494b3aed70c04f0.js",
+    "/_next/static/chunks/a.js?dpl=1",
+    "/shop/_next/static/chunks/a.js",
+    "/shop/_next/static/chunks/app/page-abc.js?dpl=1",
+  ])(
+    "a real Next.js App Router chunk path before ours does not count: %s",
+    (path) => {
+      expect(counting([chunk(path)], SITE)).toEqual([]);
+    },
+  );
+
+  test.each([
+    // Not a chunk under Next's static prefix.
+    ["/_next/static/analytics.js", "a non-chunk file under the prefix"],
+    [
+      "/shop/_next/static/vendor/tracker.js",
+      "a non-chunk file under a basePath",
+    ],
+    ["/_next/static/css/app.css", "a stylesheet under the prefix"],
+    ["/_next/static/chunks/", "the chunk directory without a file"],
+    // Case matters: Next.js writes lowercase paths.
+    ["/_NEXT/STATIC/chunks/a.js", "an uppercase prefix"],
+    ["/_next/STATIC/chunks/a.js", "an uppercase static segment"],
+    ["/_next/static/CHUNKS/a.js", "an uppercase chunks segment"],
+    ["/_next/static/chunks/a.JS", "an uppercase extension"],
+    // A path in front of the query, with a chunk path inside it.
+    ["/tracker.js?x=/_next/static/chunks/a.js", "a chunk path in a query"],
+    ["/?/_next/static/chunks/a.js", "Next's root with a chunk path in a query"],
+    [
+      "/_next/static/?file=tracker.js",
+      "a query holding a file under the prefix",
+    ],
+    [
+      "/shop/_next/static/?file=chunks/a.js",
+      "a query holding a basePath chunk path",
+    ],
+    // Another origin, including a different port.
+    ["https://shop.example:8443/_next/static/chunks/a.js", "a different port"],
+    ["https://cdn.example/_next/static/chunks/a.js", "another origin"],
+    [
+      "https://shop.example.evil.test/_next/static/chunks/a.js",
+      "a look-alike origin",
+    ],
+  ])("a script at %s still counts", (path) => {
+    const url = path.startsWith("https://") ? path : `${SITE}${path}`;
+    expect(counting([src(url)], SITE)).toEqual([src(url)]);
+  });
+
+  test("a script that is not under chunks/ but has Next's full path in a query counts", () => {
+    const url = `${SITE}/tracker.js?file=/_next/static/chunks/a.js`;
+    expect(counting([src(url)], SITE)).toEqual([src(url)]);
+  });
+
+  test("a third-party script before ours counts, even under Next's path or on another origin", () => {
+    const others = [
+      src("https://www.googletagmanager.com/gtag/js?id=G-1"),
+      src("https://cdn.example/_next/static/chunks/a.js"),
+      src("https://shop.example.evil.test/_next/static/chunks/a.js"),
+      src("https://cdn.example/site.js"),
+    ];
+    expect(counting([...CHUNKS, ...others], SITE)).toEqual(others);
+  });
+
+  test("a same-origin script that is not a framework chunk counts", () => {
+    const others = [
+      chunk("/tracker.js"),
+      chunk("/assets/app.js"),
+      chunk("/_next/staticx/chunks/a.js"),
+      chunk("/_next/statics/a.js"),
+      chunk("/a/_next/staticx/a.js"),
+      chunk("/shop/_next/statics/a.js"),
+    ];
+    expect(counting([...CHUNKS, ...others], SITE)).toEqual(others);
+  });
+
+  test("an inline script before ours still counts, also one with Next's flight payload", () => {
+    const inline = [
+      { text: "fbq('init', '1')" },
+      { text: "(self.__next_f=self.__next_f||[]).push([0])" },
+    ];
+    expect(counting([...CHUNKS, ...inline], SITE)).toEqual(inline);
+  });
+
+  test("a data block before ours still does not count", () => {
+    const block: ScriptBefore = { type: "importmap", text: "{}" };
+    expect(counting([...CHUNKS, block], SITE)).toEqual([]);
+  });
+
+  test("without the page's origin a Next-like chunk still counts", () => {
+    const chunks = [chunk("/_next/static/chunks/a.js")];
+    expect(counting(chunks)).toEqual(chunks);
+    expect(counting(chunks, null)).toEqual(chunks);
   });
 });

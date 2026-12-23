@@ -222,6 +222,11 @@
               "action": {
                 "type": "string",
                 "enum": ["queue", "drop"]
+              },
+              "requiresAttribute": {
+                "type": "string",
+                "maxLength": 256,
+                "pattern": "^[a-z][a-z0-9-]*$"
               }
             },
             "required": ["pattern"],
@@ -512,6 +517,243 @@
       "required": ["de", "en"],
       "additionalProperties": false
     },
+    "formerDisclosure": {
+      "type": "object",
+      "properties": {
+        "de": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              }
+            },
+            "purpose": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "text": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2000
+                      },
+                      "sameMeaning": {
+                        "type": "boolean",
+                        "const": true
+                      }
+                    },
+                    "required": ["text", "sameMeaning"],
+                    "additionalProperties": false,
+                    "description": "A former text that says the same as the current text about what is collected, by whom and where it goes: the correction asks no visitor again."
+                  }
+                ]
+              }
+            },
+            "dataProcessed": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "text": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2000
+                      },
+                      "sameMeaning": {
+                        "type": "boolean",
+                        "const": true
+                      }
+                    },
+                    "required": ["text", "sameMeaning"],
+                    "additionalProperties": false,
+                    "description": "A former text that says the same as the current text about what is collected, by whom and where it goes: the correction asks no visitor again."
+                  }
+                ]
+              }
+            },
+            "retention": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              }
+            },
+            "thirdCountryTransfer": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "text": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2000
+                      },
+                      "sameMeaning": {
+                        "type": "boolean",
+                        "const": true
+                      }
+                    },
+                    "required": ["text", "sameMeaning"],
+                    "additionalProperties": false,
+                    "description": "A former text that says the same as the current text about what is collected, by whom and where it goes: the correction asks no visitor again."
+                  }
+                ]
+              }
+            }
+          },
+          "additionalProperties": false,
+          "minProperties": 1
+        },
+        "en": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              }
+            },
+            "purpose": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "text": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2000
+                      },
+                      "sameMeaning": {
+                        "type": "boolean",
+                        "const": true
+                      }
+                    },
+                    "required": ["text", "sameMeaning"],
+                    "additionalProperties": false,
+                    "description": "A former text that says the same as the current text about what is collected, by whom and where it goes: the correction asks no visitor again."
+                  }
+                ]
+              }
+            },
+            "dataProcessed": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "text": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2000
+                      },
+                      "sameMeaning": {
+                        "type": "boolean",
+                        "const": true
+                      }
+                    },
+                    "required": ["text", "sameMeaning"],
+                    "additionalProperties": false,
+                    "description": "A former text that says the same as the current text about what is collected, by whom and where it goes: the correction asks no visitor again."
+                  }
+                ]
+              }
+            },
+            "retention": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              }
+            },
+            "thirdCountryTransfer": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "text": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2000
+                      },
+                      "sameMeaning": {
+                        "type": "boolean",
+                        "const": true
+                      }
+                    },
+                    "required": ["text", "sameMeaning"],
+                    "additionalProperties": false,
+                    "description": "A former text that says the same as the current text about what is collected, by whom and where it goes: the correction asks no visitor again."
+                  }
+                ]
+              }
+            }
+          },
+          "additionalProperties": false,
+          "minProperties": 1
+        }
+      },
+      "additionalProperties": false,
+      "minProperties": 1
+    },
     "facts": {
       "type": "object",
       "properties": {
@@ -663,6 +905,243 @@
           },
           "required": ["de", "en"],
           "additionalProperties": false
+        },
+        "formerDisclosure": {
+          "type": "object",
+          "properties": {
+            "de": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  }
+                },
+                "purpose": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2000
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "text": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 2000
+                          },
+                          "sameMeaning": {
+                            "type": "boolean",
+                            "const": true
+                          }
+                        },
+                        "required": ["text", "sameMeaning"],
+                        "additionalProperties": false,
+                        "description": "A former text that says the same as the current text about what is collected, by whom and where it goes: the correction asks no visitor again."
+                      }
+                    ]
+                  }
+                },
+                "dataProcessed": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2000
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "text": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 2000
+                          },
+                          "sameMeaning": {
+                            "type": "boolean",
+                            "const": true
+                          }
+                        },
+                        "required": ["text", "sameMeaning"],
+                        "additionalProperties": false,
+                        "description": "A former text that says the same as the current text about what is collected, by whom and where it goes: the correction asks no visitor again."
+                      }
+                    ]
+                  }
+                },
+                "retention": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  }
+                },
+                "thirdCountryTransfer": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2000
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "text": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 2000
+                          },
+                          "sameMeaning": {
+                            "type": "boolean",
+                            "const": true
+                          }
+                        },
+                        "required": ["text", "sameMeaning"],
+                        "additionalProperties": false,
+                        "description": "A former text that says the same as the current text about what is collected, by whom and where it goes: the correction asks no visitor again."
+                      }
+                    ]
+                  }
+                }
+              },
+              "additionalProperties": false,
+              "minProperties": 1
+            },
+            "en": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  }
+                },
+                "purpose": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2000
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "text": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 2000
+                          },
+                          "sameMeaning": {
+                            "type": "boolean",
+                            "const": true
+                          }
+                        },
+                        "required": ["text", "sameMeaning"],
+                        "additionalProperties": false,
+                        "description": "A former text that says the same as the current text about what is collected, by whom and where it goes: the correction asks no visitor again."
+                      }
+                    ]
+                  }
+                },
+                "dataProcessed": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2000
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "text": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 2000
+                          },
+                          "sameMeaning": {
+                            "type": "boolean",
+                            "const": true
+                          }
+                        },
+                        "required": ["text", "sameMeaning"],
+                        "additionalProperties": false,
+                        "description": "A former text that says the same as the current text about what is collected, by whom and where it goes: the correction asks no visitor again."
+                      }
+                    ]
+                  }
+                },
+                "retention": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  }
+                },
+                "thirdCountryTransfer": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2000
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "text": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 2000
+                          },
+                          "sameMeaning": {
+                            "type": "boolean",
+                            "const": true
+                          }
+                        },
+                        "required": ["text", "sameMeaning"],
+                        "additionalProperties": false,
+                        "description": "A former text that says the same as the current text about what is collected, by whom and where it goes: the correction asks no visitor again."
+                      }
+                    ]
+                  }
+                }
+              },
+              "additionalProperties": false,
+              "minProperties": 1
+            }
+          },
+          "additionalProperties": false,
+          "minProperties": 1
         },
         "facts": {
           "type": "object",

@@ -26,29 +26,32 @@ export interface ScriptBefore {
 }
 
 /**
- * The JavaScript MIME types: a script element of one of them, whole and in any
- * case, is a classic script (the HTML standard's "prepare the script element",
- * with the list of the MIME Sniffing standard). The one list: the skill's
- * `check-install.mjs`, which cannot import it, holds a copy a test compares.
+ * The JavaScript MIME types (with `module`): a script element of one of them,
+ * whole and in any case, runs as code (the HTML standard's "prepare the script
+ * element", with the list of the MIME Sniffing standard). The one list: the
+ * skill's `check-install.mjs`, which cannot import it, holds a copy a test
+ * compares.
  */
-export const JAVASCRIPT_TYPES: ReadonlySet<string> = new Set([
-  "application/ecmascript",
-  "application/javascript",
-  "application/x-ecmascript",
-  "application/x-javascript",
-  "text/ecmascript",
-  "text/javascript",
-  "text/javascript1.0",
-  "text/javascript1.1",
-  "text/javascript1.2",
-  "text/javascript1.3",
-  "text/javascript1.4",
-  "text/javascript1.5",
-  "text/jscript",
-  "text/livescript",
-  "text/x-ecmascript",
-  "text/x-javascript",
-]);
+const JAVASCRIPT_TYPE =
+  /^(?:module|(?:application|text)\/(?:x-)?(?:ecma|java)script|text\/(?:javascript1\.[0-5]|(?:j|live)script))$/i;
+
+const javascriptTypes = (): ReadonlySet<string> =>
+  new Set(
+    ["application/", "text/"].flatMap((prefix) =>
+      [
+        ...["ecmascript", "javascript", "jscript", "livescript"].flatMap(
+          (type) => [`${prefix}${type}`, `${prefix}x-${type}`],
+        ),
+        ...Array.from(
+          { length: 6 },
+          (_, version) => `${prefix}javascript1.${version}`,
+        ),
+      ].filter((type) => JAVASCRIPT_TYPE.test(type)),
+    ),
+  );
+
+export const JAVASCRIPT_TYPES: ReadonlySet<string> =
+  /* @__PURE__ */ javascriptTypes();
 
 /**
  * Whether the browser runs a script element of this type as code: a classic
@@ -58,20 +61,21 @@ export const JAVASCRIPT_TYPES: ReadonlySet<string> = new Set([
  * speculation rules, a template such as `text/javascript-template`, or a
  * script our markup holds back (`text/plain`) do not.
  */
-export const runsCode = ({ type }: Pick<ScriptBefore, "type">): boolean => {
-  if (type === undefined || type === null || type === "") return true;
-  const name = type.trim().toLowerCase();
-  return name === "module" || JAVASCRIPT_TYPES.has(name);
-};
+export const runsCode = ({ type }: Pick<ScriptBefore, "type">): boolean =>
+  !type || JAVASCRIPT_TYPE.test(type.trim());
 
 /**
  * Jimdo Creator's own files above the code of Edit Head, each by its name and
  * whole address, the file's hash the only part that varies (seen on our test
  * site, 23 Nov 2026). `at` is the file of Jimdo's statistics: that it stands
- * there is no tracking, what it sends is.
+ * there is no tracking, what it sends is. The scripts of the page's design
+ * come from Jimdo's design server and stand last of Jimdo's above the code of
+ * Edit Head (`stickyNav.js` of design 376 on our test site with our code, 24
+ * Nov 2026); they only stand before ours, and their load is judged as any
+ * other's (`platformFile` knows none of them).
  */
 const JIMDO_FILE =
-  /^https:\/\/assets\.jimstatic\.com\/(ckies|cookieControl|web|at)\.js\.[\da-f]{20}\.js$/;
+  /^https:\/\/(assets\.jimstatic\.com\/(ckies|cookieControl|web|at)\.js\.[\da-f]{20}|api\.dmp\.jimdo-server\.com\/designs\/\d+\/versions\/[\d.]+\/assets\/js\/[\w.-]+)\.js$/;
 
 /**
  * Its inline scripts there that have the same text on every page, each by the
@@ -85,7 +89,7 @@ const JIMDO_FILE =
  * only on a page that has Jimdo's two opening files by their addresses. The
  * files are never known by a hash: the check excuses a load by their address.
  */
-const sameAsJimdos = ({ text }: ScriptBefore): boolean => {
+const sameAsJimdos = (text: string | null | undefined): boolean => {
   let hash = 0;
   try {
     // No text is no name either: it throws.
@@ -94,7 +98,8 @@ const sameAsJimdos = ({ text }: ScriptBefore): boolean => {
       // Throws where the settings are no JSON; else the word each becomes.
       (_, data) => data && JSON.parse(data),
     )) {
-      hash = (hash * 33) ^ char.charCodeAt(0);
+      // biome-ignore format: smaller in the banner script
+      hash = hash * 33 ^ char.charCodeAt(0);
     }
   } catch {}
   return [1655521345, -534781734, -790695851, 1560900680, 1282218525].includes(
@@ -102,33 +107,23 @@ const sameAsJimdos = ({ text }: ScriptBefore): boolean => {
   );
 };
 
+/** Which of Jimdo's own files above an address is, by its name (`at` for its statistics); `undefined` for any other address. */
+const jimdoFile = ({ src }: ScriptBefore) =>
+  (JIMDO_FILE.exec(src as string) ?? [])[2];
+
 /**
  * Which of Jimdo Creator's own files above an address is, by its name (`at`
  * for its statistics); `undefined` for any other address.
  */
 export const jimdoFileName = (src: string | null | undefined) =>
-  (JIMDO_FILE.exec(`${src}`) ?? [])[1];
-
-const jimdoFile = ({ src }: ScriptBefore) => jimdoFileName(src);
-
-/**
- * The scripts of the page's design, from Jimdo's design server, which stand
- * last of Jimdo's above the code of Edit Head (`stickyNav.js` of design 376 on
- * our test site with our code, 24 Nov 2026). They only stand before ours:
- * their load is judged as any other's (`platformFile` knows none of them).
- */
-const JIMDO_DESIGN_FILE =
-  /^https:\/\/api\.dmp\.jimdo-server\.com\/designs\/\d+\/versions\/[\d.]+\/assets\/js\/[\w.-]+\.js$/;
-
-/** A script by one of Jimdo's names above. */
-const namedByJimdo = (script: ScriptBefore) =>
-  script.src
-    ? !!jimdoFile(script) || JIMDO_DESIGN_FILE.test(script.src)
-    : sameAsJimdos(script);
+  jimdoFile({ src });
 
 /** Creator opens every page's `<head>` with these two, in this order, so a page without both above ours is not Jimdo's. */
 const onJimdo = (before: readonly ScriptBefore[]) =>
-  /ckies.*cookieControl/.test(`${before.map(jimdoFile)}`);
+  /ckies.*cookieControl/.test(
+    // RegExp.test coerces the names array to its comma-separated text.
+    before.map(jimdoFile) as unknown as string,
+  );
 
 /**
  * Whether a script that stands before ours is a platform's own file, named
@@ -142,15 +137,46 @@ export const platformFile = (
 ): boolean => !!jimdoFile(script) && onJimdo(before);
 
 /**
+ * A framework's own chunks that it writes into `<head>` ahead of our script,
+ * by the path of the file on the page's own origin: Next.js's App Router puts
+ * its `_next/static/chunks/` scripts there (`/.js`, nested below chunks, with
+ * the site's `basePath` before `/_next` if it has one, and an optional query
+ * suffix), async or not. Next writes lowercase paths, so the pattern is
+ * case-sensitive. The other guides put our script before their framework's
+ * scripts (Nuxt's import map runs no code). A file on another origin, such as
+ * a CDN with Next.js's `assetPrefix`, is not its own: any script could use
+ * that address. A tracker served under a genuine-looking chunk URL cannot be
+ * told apart by its address alone.
+ */
+export const FRAMEWORK_CHUNK =
+  /^(\/[^/?#]+)*\/_next\/static\/chunks\/[^?#]+\.js(\?.*)?$/;
+
+/**
  * Whether a script that stands before ours in the document makes ours not
  * first: every one that runs code does, except a platform's own scripts named
- * above, which no site can move. A data block (an import map, JSON) runs
- * nothing, so it never does. `before`: all the scripts that stand there.
+ * above, which no site can move, and a framework's own chunk on the page's
+ * `origin` (its URL's origin, without a trailing slash), which its framework
+ * writes there ahead of ours. A data block (an import map, JSON) runs nothing,
+ * so it never does. `before`: all the scripts that stand there.
  */
 export const countsBeforeOurs = (
   script: ScriptBefore,
   before: readonly ScriptBefore[],
+  origin?: string | null,
 ): boolean =>
   runsCode(script) &&
-  script.dataset?.sourceAttribution !== SHOPIFY_EXIT_INTERSTITIAL &&
-  !(namedByJimdo(script) && onJimdo(before));
+  // A number has no `sourceAttribution`: smaller than an empty object there.
+  (script.dataset || (0 as unknown as { sourceAttribution?: string }))
+    .sourceAttribution !== SHOPIFY_EXIT_INTERSTITIAL &&
+  !(
+    // biome-ignore lint/complexity/useOptionalChain: optional chaining transpiles larger in the banner script
+    origin &&
+    script.src &&
+    // biome-ignore lint/style/useTemplate: smaller in the banner script
+    script.src.startsWith(origin + "/") &&
+    FRAMEWORK_CHUNK.test((script.src as string).slice(origin.length))
+  ) &&
+  !(
+    (script.src ? JIMDO_FILE.test(script.src) : sameAsJimdos(script.text)) &&
+    onJimdo(before)
+  );

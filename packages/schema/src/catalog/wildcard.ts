@@ -43,6 +43,29 @@ export interface PatternRule {
 export interface ResourceRule extends PatternRule {
   /** Without it the rule applies to every kind; embed and network patterns name theirs. */
   kinds?: readonly ResourceKind[];
+  /** Holds only an element that carries this attribute with a non-empty value. */
+  requiresAttribute?: string | undefined;
+}
+
+/** An element that has attributes, as `getAttribute` reads them. */
+export interface HasAttributes {
+  getAttribute(name: string): string | null;
+}
+
+/**
+ * Whether a resource rule holds an element with these attributes: one without
+ * `requiresAttribute` always, one with it only when the element carries that
+ * attribute with a non-empty value. The one predicate for the runtime's
+ * blocker and the scanner's check.
+ */
+export function ruleHoldsElement(
+  { requiresAttribute }: { requiresAttribute?: string | undefined },
+  element?: HasAttributes,
+): boolean {
+  return (
+    !requiresAttribute ||
+    !!(element ? element.getAttribute(requiresAttribute) : null)
+  );
 }
 
 /** Resolves a possibly relative URL the way the browser would; null if invalid. */
@@ -189,11 +212,16 @@ export function findMatch(
   kind: ResourceKind,
   rawUrl: string,
   base: string,
+  element?: HasAttributes,
 ): Owners | null {
   const url = resolveUrl(rawUrl, base);
   if (url === null) return null;
   return findOwners(
-    rules.filter((rule) => !rule.kinds || rule.kinds.includes(kind)),
+    rules.filter(
+      (rule) =>
+        (!rule.kinds || rule.kinds.includes(kind)) &&
+        ruleHoldsElement(rule, element),
+    ),
     url,
   );
 }

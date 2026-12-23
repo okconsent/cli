@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { CONFIG_LIMITS, tooMany } from "../limits";
 import {
+  attributeNameSchema,
   globalNameSchema,
   hostPatternSchema,
   namePatternSchema,
@@ -26,6 +27,13 @@ export const blockActionSchema = z.enum(["queue", "drop"]);
 export const resourceRuleSchema = z.strictObject({
   pattern: urlPatternSchema,
   action: blockActionSchema.optional(),
+  /**
+   * Holds an element matching `pattern` only when it carries this attribute
+   * with a non-empty value: the tag's own mark, such as Umami's
+   * `data-website-id` on `*` + `/script.js`, so a site's own `script.js` is
+   * not held.
+   */
+  requiresAttribute: attributeNameSchema.optional(),
 });
 export const functionRuleSchema = z.strictObject({
   name: globalNameSchema,

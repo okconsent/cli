@@ -39,13 +39,7 @@ export const flag = (args: Args, name: string): boolean =>
 
 export function settingFlags(args: Args): SettingFlags {
   const flags: SettingFlags = {};
-  for (const name of [
-    "api-url",
-    "cdn-url",
-    "dashboard-url",
-    "organization",
-    "api-key",
-  ] as const) {
+  for (const name of ["organization", "api-key"] as const) {
     const value = text(args, name);
     if (value !== undefined) flags[name] = value;
   }

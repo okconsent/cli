@@ -519,7 +519,9 @@ export function useCategory(
   for (const language of config.languages) {
     const texts = config.texts[language];
     if (texts && !texts.categories[category]) {
-      texts.categories[category] = DEFAULT_TEXTS[language].categories[category];
+      texts.categories[category] = {
+        ...categoryText(language, category),
+      };
     }
   }
 }

@@ -131,6 +131,40 @@ exports[`login > checks the key, stores it for the user only and never prints it
 }
 `;
 
+exports[`login > starts a browser sign-in and returns at once with --json, saving the waiting request 1`] = `
+{
+  "command": "login",
+  "error": {
+    "code": "sign_in_pending",
+    "details": {
+      "code": "WDJB-MJHT",
+      "expiresAt": "2026-12-21T15:57:00.000Z",
+      "next": "okconsent login",
+      "url": "https://app.test/connect?code=WDJB-MJHT",
+    },
+    "message": "Send the owner this link and its confirmation code: https://app.test/connect?code=WDJB-MJHT (WDJB-MJHT). It works until 2026-12-21T15:57:00.000Z. Then run \`okconsent login\` to wait for the owner and collect the key.",
+  },
+  "ok": false,
+}
+`;
+
+exports[`login > stores a collected key and organization for the user only and prints its name 1`] = `
+{
+  "apiKey": {
+    "expiresAt": "2027-03-21T00:00:00.000Z",
+    "name": "AI agent (connected on 21 Dec)",
+  },
+  "apiUrl": "<api>",
+  "command": "login",
+  "configPath": "<config>/config.json",
+  "ok": true,
+  "organization": {
+    "id": "org_1",
+    "name": "Test organization",
+  },
+}
+`;
+
 exports[`publish > exits 1 when the bundle fails, with the reason 1`] = `
 {
   "command": "publish",
@@ -438,7 +472,7 @@ exports[`the command line > asks for a login when there are no credentials 1`] =
   "error": {
     "code": "not_logged_in",
     "details": null,
-    "message": "No API key. Run \`okconsent login\`, or set OKCONSENT_API_KEY.",
+    "message": "No access to OKConsent. Run \`okconsent login\` and send the owner the link it prints.",
   },
   "ok": false,
 }

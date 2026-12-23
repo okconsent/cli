@@ -7,8 +7,8 @@ the result. It only talks to OKConsent's API and changes none of the
 website's code: you or your agent add the script and change the site's tags,
 as the [setup guides](https://okconsent.com/docs/) describe.
 
-It needs Node.js 20 or later and an OKConsent API key. The package is a
-single JavaScript file that needs no other packages.
+It needs Node.js 20 or later, and access through `login` or an OKConsent API
+key. The package is a single JavaScript file that needs no other packages.
 
 ```sh
 npx --yes @okconsent/cli --help
@@ -16,13 +16,18 @@ npx --yes @okconsent/cli --help
 
 ## Quick start
 
-Run these in the project's root folder. First run this line, paste your API
-key and press Enter. The key stays out of the shell's history (bash, zsh), and
-every command reads it, so you need no `login`.
+Run these in the project's root folder. First sign in. `login` prints a link
+and a confirmation code: send them to the owner, who allows it in the browser.
+Run `login` again to wait for them and collect your own access. It prints the
+name of the key, never the key.
 
 ```sh
-read -rs OKCONSENT_API_KEY && export OKCONSENT_API_KEY
+npx --yes @okconsent/cli login
 ```
+
+A developer can pass an existing key instead, with `login --api-key <key>` or
+`OKCONSENT_API_KEY`; no browser sign-in starts then. `login --new` starts a
+new sign-in even when a stored key works, for another organization.
 
 Create the site. `init` prints the script tag to add: put it as the first
 element of `<head>` on every page, without `async` or `defer`.
@@ -56,19 +61,20 @@ npx --yes @okconsent/cli verify --url https://example.com/
 
 | Command | What it does |
 |---|---|
-| `login` | Stores the API key and its organization in a file, for when `OKCONSENT_API_KEY` is not set |
+| `login` | Signs in through the browser, or stores the API key (`--api-key` or `OKCONSENT_API_KEY`) and its organization in a file |
 | `init` | Creates or links the site, writes `.okconsent.json` and prints the line to add as the first element of `<head>` |
 | `scan` | Scans the site, names other cookie banners it finds and proposes a configuration; `--create-draft` saves it as the draft when the site has none, and leaves an existing draft unchanged |
 | `verify` | Checks a page of the site and fails on a technical problem, such as a tracker that runs before consent |
 | `service add --tracker <id>` | Adds a tracker that `verify` found as a service of the site's own, blocked until consent |
 | `status` | Shows the site, its published version, open approvals and the latest results |
 | `publish` | Publishes the draft and waits until it is live |
+| `api <METHOD> <path>` | Sends one request to OKConsent's API with your access and prints the answer, for anything the other commands do not cover: `api GET /v1/api-key` |
 | `legal [type]` | Lists the legal texts, or exports a published one: `legal privacy-policy --lang en --out privacy.md` |
 
 Every command takes `--json` and then prints one JSON object. Exit codes: `0`
-success, `1` failure, `2` an owner has to approve. Publishing and adding a
-service need that approval: give the owner the link the command prints, then
-run the same command again.
+success, `1` failure, `2` an owner has to approve or has not yet allowed the
+sign-in. Publishing and adding a service need that approval: give the owner
+the link the command prints, then run the same command again.
 
 ## Links
 

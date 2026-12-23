@@ -1,6 +1,7 @@
 /**
  * The one place for the product's names and addresses. Everything else reads
- * them from here, and every address can be overridden by a flag, an environment variable or `login`.
+ * them from here. No address has a flag: only our own tests' variables (below)
+ * change them.
  */
 
 /** Used for the binary, the config directory and the project file. */
@@ -17,6 +18,10 @@ export const SETUP_GUIDES_URL = "https://okconsent.com/docs/";
 export const ENV = {
   apiKey: "OKCONSENT_API_KEY",
   organization: "OKCONSENT_ORGANIZATION",
+  /**
+   * The three addresses are not in the help or the docs: our own tests and
+   * benchmarks point the CLI at a local stack through them.
+   */
   apiUrl: "OKCONSENT_API_URL",
   cdnUrl: "OKCONSENT_CDN_URL",
   dashboardUrl: "OKCONSENT_DASHBOARD_URL",

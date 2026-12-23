@@ -39,6 +39,15 @@ export const globalNameSchema = z
     "must be a global name or dotted path such as gtag or umami.track",
   );
 
+/** An element's attribute that tells its tag, such as `data-website-id`. */
+export const attributeNameSchema = z
+  .string()
+  .max(CONFIG_LIMITS.keyPattern, tooLong(CONFIG_LIMITS.keyPattern))
+  .regex(
+    /^[a-z][a-z0-9-]*$/,
+    "must be a lowercase attribute name such as data-website-id",
+  );
+
 export type UrlPattern = z.infer<typeof urlPatternSchema>;
 export type HostPattern = z.infer<typeof hostPatternSchema>;
 export type NamePattern = z.infer<typeof namePatternSchema>;

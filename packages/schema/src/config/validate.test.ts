@@ -78,6 +78,7 @@ describe("validateSiteConfig", () => {
     expect(value.ui.firstLayer).toEqual({
       showReject: true,
       equalWeight: true,
+      equalSaveWeight: true,
     });
     expect(value.ui.floatingButton).toBe(true);
     expect(value.ui.theme).toEqual(DEFAULT_THEME);
@@ -91,6 +92,67 @@ describe("validateSiteConfig", () => {
       cookies: [],
       storageKeys: [],
     });
+  });
+
+  test("accepts purposeOwner on a disclosure text, and refuses any other owner marker", () => {
+    const result = validateSiteConfig(
+      mutate((config) => {
+        config.services[0].disclosure.de = {
+          ...disclosureText(),
+          purposeOwner: true,
+        };
+      }),
+    );
+    expect(result.ok).toBe(true);
+    for (const marker of [
+      "dataProcessedOwner",
+      "retentionOwner",
+      "thirdCountryTransferOwner",
+    ]) {
+      expect(
+        errorsFor(
+          mutate((config) => {
+            config.services[0].disclosure.de = {
+              ...disclosureText(),
+              [marker]: true,
+            };
+          }),
+        ).map((e) => e.path),
+        marker,
+      ).toEqual(["services[0].disclosure.de"]);
+    }
+  });
+
+  test("keeps equalSaveWeight off, with the other defaults in place", () => {
+    const result = validateSiteConfig(
+      mutate((config) => {
+        config.ui = { firstLayer: { equalSaveWeight: false } };
+      }),
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.ui.firstLayer).toEqual({
+      showReject: true,
+      equalWeight: true,
+      equalSaveWeight: false,
+    });
+  });
+
+  test("keeps a resource rule's requiresAttribute", () => {
+    const result = validateSiteConfig(
+      mutate((config) => {
+        config.services[0].block = {
+          resources: [
+            { pattern: "*/script.js", requiresAttribute: "data-website-id" },
+          ],
+        };
+      }),
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.services[0]?.block.resources).toEqual([
+      { pattern: "*/script.js", requiresAttribute: "data-website-id" },
+    ]);
   });
 
   test("the owner's theme values win over every default, and the values left out keep it", () => {

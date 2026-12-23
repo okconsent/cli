@@ -19,16 +19,6 @@ function shellQuote(value: string): string {
   return `'${value.replaceAll("'", "'\\''")}'`;
 }
 
-function unsafeUrlOverride(value: string): boolean {
-  if (value.includes("?")) return true;
-  try {
-    const url = new URL(value);
-    return url.username !== "" || url.password !== "";
-  } catch {
-    return value.includes("@");
-  }
-}
-
 export function retryCommand(
   args: Args,
   siteId: string,
@@ -44,15 +34,6 @@ export function retryCommand(
   if (flag(args, "json")) flags.push("--json");
   const timeout = text(args, "timeout");
   if (timeout !== undefined) flags.push("--timeout", shellQuote(timeout));
-  const addUrl = (name: string) => {
-    const value = text(args, name);
-    if (value !== undefined && !unsafeUrlOverride(value)) {
-      flags.push(`--${name}`, shellQuote(value));
-    }
-  };
-  addUrl("api-url");
-  addUrl("cdn-url");
-  addUrl("dashboard-url");
   const organization = text(args, "organization");
   if (organization !== undefined) {
     flags.push("--organization", shellQuote(organization));

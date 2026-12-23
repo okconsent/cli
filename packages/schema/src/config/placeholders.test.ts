@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import typical from "../../examples/typical.json";
-import { categoryPurpose } from "./default-texts";
+import { categoryPurpose, DEFAULT_TEXTS } from "./default-texts";
 import { canBeAllowed } from "./holding";
 import {
   type HostedLinks,
@@ -142,6 +142,304 @@ describe("the purposes of the unknown-tool card", () => {
     const live = liveConfig(config).services.find((s) => s.id === service.id);
     expect(live?.provider.siteOperator).toBe(true);
     expect(live?.detailsMissing).toBeUndefined();
+  });
+});
+
+describe("the generated texts of a self-run service", () => {
+  const picked = () => {
+    const { config, service } = withTracker();
+    const held = config.services.find((s) => s.id === service.id);
+    if (!held) throw new Error("added");
+    held.category = "marketing";
+    held.provider = {
+      name: held.name,
+      privacyPolicyUrl: "https://site.test/datenschutz",
+      siteOperator: true,
+      named: true,
+    };
+    delete held.detailsMissing;
+    if (!held.disclosure.de || !held.disclosure.en) {
+      throw new Error("languages");
+    }
+    held.disclosure.de.purpose = categoryPurpose("de", "marketing");
+    held.disclosure.en.purpose = categoryPurpose("en", "marketing");
+    return { config, id: service.id };
+  };
+  const purposeOf = (config: SiteConfig, id: string, language: "de" | "en") =>
+    liveConfig(config).services.find((service) => service.id === id)
+      ?.disclosure[language]?.purpose;
+
+  it("resolves a pre-existing default to the self-run sentence, without changing what is stored", () => {
+    const { config, id } = picked();
+    const before = structuredClone(config);
+    expect(purposeOf(config, id, "de")).toBe(
+      "Misst den Erfolg unserer Werbung.",
+    );
+    expect(purposeOf(config, id, "en")).toBe(
+      "Measures the success of our advertising.",
+    );
+    expect(config).toEqual(before);
+  });
+
+  it("follows the provider when it changes to another company and back", () => {
+    const { config, id } = picked();
+    const other = structuredClone(config);
+    const service = other.services.find((each) => each.id === id);
+    if (!service) throw new Error("added");
+    service.provider = {
+      name: "Agentur GmbH",
+      privacyPolicyUrl: "https://agency.example/privacy",
+    };
+    expect(purposeOf(other, id, "de")).toBe(
+      "Misst Werbeerfolg und ermöglicht Werbung auf anderen Plattformen.",
+    );
+    expect(purposeOf(other, id, "en")).toBe(
+      "Measures advertising success and enables advertising on other platforms.",
+    );
+    const back = structuredClone(other);
+    const again = back.services.find((each) => each.id === id);
+    if (!again) throw new Error("added");
+    again.provider = {
+      name: again.name,
+      privacyPolicyUrl: "https://site.test/datenschutz",
+      siteOperator: true,
+    };
+    expect(purposeOf(back, id, "de")).toBe("Misst den Erfolg unserer Werbung.");
+    expect(purposeOf(back, id, "en")).toBe(
+      "Measures the success of our advertising.",
+    );
+  });
+
+  it("keeps a self-run sentence the owner wrote for a named company", () => {
+    const { config, id } = picked();
+    const service = config.services.find((each) => each.id === id);
+    if (!service?.disclosure.de || !service.disclosure.en) {
+      throw new Error("languages");
+    }
+    service.provider = {
+      name: "Agentur GmbH",
+      privacyPolicyUrl: "https://agency.example/privacy",
+    };
+    service.disclosure.de.purpose = "Misst den Erfolg unserer Werbung.";
+    service.disclosure.en.purpose = "Measures the success of our advertising.";
+    expect(purposeOf(config, id, "de")).toBe(
+      "Misst den Erfolg unserer Werbung.",
+    );
+    expect(purposeOf(config, id, "en")).toBe(
+      "Measures the success of our advertising.",
+    );
+  });
+
+  it("removes the owner markers from every service and category, necessary ones included", () => {
+    const config = base();
+    const template = config.services[0];
+    if (!template?.disclosure.de || !template.disclosure.en) {
+      throw new Error("a service");
+    }
+    const necessary = structuredClone(template);
+    if (!necessary.disclosure.de || !necessary.disclosure.en) {
+      throw new Error("a service");
+    }
+    necessary.id = "necessary-tool";
+    necessary.name = "Necessary tool";
+    necessary.category = "necessary";
+    necessary.requiresConsent = false;
+    necessary.disclosure.de.purpose = "Unser eigener notwendiger Zweck.";
+    necessary.disclosure.de.purposeOwner = true;
+    necessary.disclosure.en.purposeOwner = true;
+    config.services.push(necessary);
+    template.disclosure.de.purposeOwner = true;
+    const de = config.texts.de;
+    const en = config.texts.en;
+    if (!de || !en) throw new Error("texts");
+    if (de.categories.necessary)
+      de.categories.necessary.descriptionOwner = true;
+    if (en.categories.necessary)
+      en.categories.necessary.descriptionOwner = true;
+    if (de.categories.analytics)
+      de.categories.analytics.descriptionOwner = true;
+
+    const live = liveConfig(config);
+    for (const service of live.services) {
+      for (const text of Object.values(service.disclosure)) {
+        if (text) expect(text).not.toHaveProperty("purposeOwner");
+      }
+    }
+    for (const texts of Object.values(live.texts)) {
+      for (const category of Object.values(texts?.categories ?? {})) {
+        if (category) expect(category).not.toHaveProperty("descriptionOwner");
+      }
+    }
+    // The necessary service's purpose is not resolved; only its marker goes.
+    expect(
+      live.services.find((service) => service.id === "necessary-tool")
+        ?.disclosure.de?.purpose,
+    ).toBe("Unser eigener notwendiger Zweck.");
+  });
+
+  it("keeps an explicitly owner-written default purpose and category description, in banner delivery", () => {
+    const { config, id } = picked();
+    const service = config.services.find((each) => each.id === id);
+    if (!service?.disclosure.de || !service.disclosure.en) {
+      throw new Error("languages");
+    }
+    service.disclosure.de.purpose =
+      "Misst Werbeerfolg und ermöglicht Werbung auf anderen Plattformen.";
+    (service.disclosure.de as { purposeOwner?: true }).purposeOwner = true;
+    expect(purposeOf(config, id, "de")).toBe(
+      "Misst Werbeerfolg und ermöglicht Werbung auf anderen Plattformen.",
+    );
+    const texts = config.texts.de;
+    if (!texts) throw new Error("texts");
+    texts.categories.marketing = {
+      label: "Marketing",
+      description:
+        "Misst Werbeerfolg und ermöglicht Werbung auf anderen Plattformen.",
+      ...({ descriptionOwner: true } as object),
+    };
+    expect(liveConfig(config).texts.de?.categories.marketing?.description).toBe(
+      "Misst Werbeerfolg und ermöglicht Werbung auf anderen Plattformen.",
+    );
+  });
+
+  it("keeps a handwritten override in one language and keeps placeholders", () => {
+    const { config, id } = picked();
+    const service = config.services.find((each) => each.id === id);
+    if (!service?.disclosure.de || !service.disclosure.en) {
+      throw new Error("languages");
+    }
+    service.disclosure.de.purpose = "Werbung in unserem Laden.";
+    expect(purposeOf(config, id, "de")).toBe("Werbung in unserem Laden.");
+    expect(purposeOf(config, id, "en")).toBe(
+      "Measures the success of our advertising.",
+    );
+    service.disclosure.de.purpose = "Zweck nicht bekannt.";
+    service.disclosure.en.purpose = "Purpose not known.";
+    expect(purposeOf(config, id, "de")).toBe("Zweck nicht bekannt.");
+    expect(purposeOf(config, id, "en")).toBe("Purpose not known.");
+  });
+
+  it("resolves a default category description from the services offered: all self-run, mixed or external; an owner-written description stays", () => {
+    const marketing = (allSelfRun: boolean, mixed = false) => {
+      const config = base();
+      const template = config.services[0];
+      if (!template) throw new Error("a service");
+      const self = structuredClone(template);
+      self.id = "self-marketing";
+      self.category = "marketing";
+      self.provider = {
+        name: self.name,
+        privacyPolicyUrl: "https://site.test/datenschutz",
+        siteOperator: true,
+      };
+      delete self.detailsMissing;
+      if (!self.disclosure.de || !self.disclosure.en) {
+        throw new Error("languages");
+      }
+      self.disclosure.de.purpose = categoryPurpose("de", "marketing");
+      self.disclosure.en.purpose = categoryPurpose("en", "marketing");
+      const other = structuredClone(template);
+      other.id = "other-marketing";
+      other.category = "marketing";
+      other.provider = {
+        name: "Google Ireland Limited",
+        privacyPolicyUrl: "https://policies.google.com/privacy",
+      };
+      delete other.detailsMissing;
+      if (!other.disclosure.de || !other.disclosure.en) {
+        throw new Error("languages");
+      }
+      other.disclosure.de.purpose = "Misst Werbeerfolg.";
+      other.disclosure.en.purpose = "Measures advertising success.";
+      config.services = allSelfRun ? [self] : mixed ? [self, other] : [other];
+      return config;
+    };
+    for (const [config, expected] of [
+      [marketing(true), "Misst den Erfolg unserer Werbung."],
+      [
+        marketing(false, true),
+        "Misst Werbeerfolg und ermöglicht Werbung auf anderen Plattformen.",
+      ],
+      [
+        marketing(false),
+        "Misst Werbeerfolg und ermöglicht Werbung auf anderen Plattformen.",
+      ],
+    ] as const) {
+      expect(
+        liveConfig(config).texts.de?.categories.marketing?.description,
+      ).toBe(expected);
+    }
+    const own = marketing(true);
+    if (!own.texts.de) throw new Error("texts");
+    own.texts.de.categories.marketing = {
+      label: "Marketing",
+      description: "Unsere eigene Werbung.",
+    };
+    expect(liveConfig(own).texts.de?.categories.marketing?.description).toBe(
+      "Unsere eigene Werbung.",
+    );
+    // The owner wrote the self-run sentence for a mixed category: it stays.
+    const ownerSelfRun = marketing(false, true);
+    if (!ownerSelfRun.texts.de) throw new Error("texts");
+    ownerSelfRun.texts.de.categories.marketing = {
+      label: "Marketing",
+      description: "Misst den Erfolg unserer Werbung.",
+    };
+    expect(
+      liveConfig(ownerSelfRun).texts.de?.categories.marketing?.description,
+    ).toBe("Misst den Erfolg unserer Werbung.");
+    // The owner wrote the general description for an all-self-run category,
+    // marked explicitly: it stays.
+    const ownerGeneral = marketing(true);
+    if (!ownerGeneral.texts.de) throw new Error("texts");
+    ownerGeneral.texts.de.categories.marketing = {
+      label: "Marketing",
+      description:
+        "Misst Werbeerfolg und ermöglicht Werbung auf anderen Plattformen.",
+      ...({ descriptionOwner: true } as object),
+    };
+    expect(
+      liveConfig(ownerGeneral).texts.de?.categories.marketing?.description,
+    ).toBe("Misst Werbeerfolg und ermöglicht Werbung auf anderen Plattformen.");
+  });
+
+  it("uses the general description when a standby player of another company can appear in the category", () => {
+    const config = base();
+    const template = config.services[0];
+    if (!template) throw new Error("a service");
+    const selfRun = structuredClone(template);
+    selfRun.id = "own-video";
+    selfRun.name = "Eigenes Video";
+    selfRun.category = "media";
+    selfRun.provider = {
+      name: selfRun.name,
+      privacyPolicyUrl: "https://site.test/datenschutz",
+      siteOperator: true,
+    };
+    delete selfRun.detailsMissing;
+    if (!selfRun.disclosure.de || !selfRun.disclosure.en) {
+      throw new Error("languages");
+    }
+    selfRun.disclosure.de.purpose = categoryPurpose("de", "media");
+    selfRun.disclosure.en.purpose = categoryPurpose("en", "media");
+    const standby = structuredClone(template);
+    standby.id = "youtube";
+    standby.name = "YouTube";
+    standby.category = "media";
+    standby.provider = {
+      name: "Google Ireland Limited",
+      privacyPolicyUrl: "https://policies.google.com/privacy",
+    };
+    standby.standby = true;
+    delete standby.detailsMissing;
+    config.services = [selfRun, standby];
+    if (config.texts.de?.categories.media) {
+      config.texts.de.categories.media.description =
+        DEFAULT_TEXTS.de.categories.media?.description ?? "";
+    }
+    expect(liveConfig(config).texts.de?.categories.media?.description).toBe(
+      "Lädt Inhalte von Drittanbietern, zum Beispiel Videos.",
+    );
   });
 });
 

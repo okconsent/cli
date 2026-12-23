@@ -108,6 +108,61 @@ export const disclosureSchema = z.strictObject({
   en: disclosureTextSchema,
 });
 
+export {
+  type DisclosureTextField,
+  disclosureTextFields,
+} from "../config/catalog-disclosure";
+
+/**
+ * A former text a correction only reworded: it says the same as the current
+ * text about what is collected, by whom and where it goes, so the consent
+ * scope reads it as the current text and the correction asks no visitor
+ * again. Only on the fields the consent scope reads.
+ */
+const sameMeaningTextSchema = z
+  .strictObject({
+    text: disclosureField,
+    sameMeaning: z.literal(true),
+  })
+  .describe(
+    "A former text that says the same as the current text about what is collected, by whom and where it goes: the correction asks no visitor again.",
+  );
+
+/** The former texts of a field the consent scope reads: plain, or marked. */
+const formerScopeTexts = z
+  .array(z.union([disclosureField, sameMeaningTextSchema]))
+  .min(1)
+  .optional();
+
+/**
+ * The former texts of one language's disclosure, per field, that a catalog
+ * correction replaced: delivery recognises a stored text that is one of them
+ * and delivers the current text (`withCatalogFacts`), so existing sites follow
+ * the correction without a migration.
+ */
+const formerDisclosureTextSchema = z
+  .strictObject({
+    name: z.array(disclosureField).min(1).optional(),
+    purpose: formerScopeTexts,
+    dataProcessed: formerScopeTexts,
+    retention: z.array(disclosureField).min(1).optional(),
+    thirdCountryTransfer: formerScopeTexts,
+  })
+  .refine((texts) => Object.keys(texts).length > 0, {
+    message: "must name a field's former text",
+  })
+  .meta({ minProperties: 1 });
+
+export const formerDisclosureSchema = z
+  .strictObject({
+    de: formerDisclosureTextSchema.optional(),
+    en: formerDisclosureTextSchema.optional(),
+  })
+  .refine((texts) => Object.keys(texts).length > 0, {
+    message: "must name the former text of at least one language",
+  })
+  .meta({ minProperties: 1 });
+
 /** A fact the banner's first screen states; `unknown` is never read as `no`. */
 export const factSchema = z.enum(["yes", "no", "unknown"]);
 
@@ -220,6 +275,8 @@ export const selfHostedSchema = z.strictObject({
     },
   ),
   disclosure: disclosureSchema,
+  /** Texts a correction replaced in `disclosure` (`formerDisclosureSchema`). */
+  formerDisclosure: formerDisclosureSchema.optional(),
   facts: factsSchema,
   /**
    * The name owners know the vendor's own hosted service by ("Plausible
@@ -315,6 +372,8 @@ export const catalogEntrySchema = z
       .optional(),
     embed: embedSchema.optional(),
     disclosure: disclosureSchema,
+    /** Texts a correction replaced in `disclosure` (`formerDisclosureSchema`). */
+    formerDisclosure: formerDisclosureSchema.optional(),
     facts: factsSchema,
     /**
      * The entry's service on a server of the operator's own (`asSelfHosted`):
@@ -454,6 +513,7 @@ export type ConsentModeSignal = z.infer<typeof consentModeSignalSchema>;
 export type Provider = z.infer<typeof providerSchema>;
 export type DisclosureText = z.infer<typeof disclosureTextSchema>;
 export type Disclosure = z.infer<typeof disclosureSchema>;
+export type FormerDisclosure = z.infer<typeof formerDisclosureSchema>;
 export type Fact = z.infer<typeof factSchema>;
 export type Facts = z.infer<typeof factsSchema>;
 export type Embed = z.infer<typeof embedSchema>;

@@ -1,5 +1,43 @@
 # @okconsent/cli
 
+## 0.4.0
+
+- `login` now signs an AI agent in through the browser. Without `--api-key`
+  or `OKCONSENT_API_KEY`, it checks the stored key first: a working key says
+  so and stops unless `--new` asks for a new sign-in for another organization.
+  Otherwise `login` starts a sign-in with a link and a confirmation code for
+  the owner; with `--json` or without a terminal it returns at once with exit
+  `2`, `error.code` `sign_in_pending` and `details.url`, `details.code`,
+  `details.expiresAt` and `details.next`. In a terminal it prints the link and
+  code and waits. A later run resumes the stored request and waits up to 90 s
+  per run, honouring the API's interval and `slow_down`. It resumes only for
+  the organization and at the API address the API stored when the sign-in
+  started; when `--organization` or `OKCONSENT_ORGANIZATION` now names another
+  one, `login` exits `1` with `sign_in_mismatch` and changes nothing, and
+  `login --new` starts a new sign-in instead. An organization asked for with
+  `--organization` or `OKCONSENT_ORGANIZATION` is sent with the start, so only
+  its owners can allow the sign-in; `details.next` is always `okconsent login`.
+  When the owner allows
+  it, `login` stores the key and its organization in the user-only config file
+  and prints the key's name, never the key. A refusal exits `1` with
+  `sign_in_refused`; an expired or already used request with `sign_in_expired`;
+  both say to run `login` again. `--api-key` and `OKCONSENT_API_KEY` work as
+  before and never start a browser sign-in; the hidden `API key:` prompt is
+  gone. `not_logged_in` and `unauthenticated` now say to run `okconsent login`
+  and send the owner the link, and `unauthenticated` names where the refused
+  key came from.
+- New `api` command: `okconsent api <METHOD> <path> [--data <json>]` sends one
+  request to the API with the key the other commands use and prints the
+  answer as it came, for anything the other commands do not cover, such as
+  writing the owner's answers into the draft. It never shows the key and sends
+  it only to the API's own paths under `/v1/`; the API decides what goes
+  through, exactly as for any other client.
+- `--api-url`, `--cdn-url` and `--dashboard-url` are gone: by default the
+  command line talks to OKConsent's API and prints OKConsent's script and
+  dashboard addresses (addresses an earlier `login` stored stay in use), and a
+  command given one of them exits `1` with `usage_error`. `publish` no longer
+  puts them into `details.next`.
+
 ## 0.3.1
 
 - In a setup an AI agent runs, `publish` no longer tells the owner that saving

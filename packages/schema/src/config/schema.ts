@@ -60,6 +60,16 @@ function withDefaults<T extends z.ZodObject>(schema: T) {
 
 // --- services ---------------------------------------------------------------
 
+/**
+ * A service's disclosure as a configuration stores it: the catalog's text,
+ * and `purposeOwner` where the owner wrote the purpose. Delivery resolves only
+ * our stored defaults and keeps an owner-written purpose, also where it matches
+ * one of them.
+ */
+const configDisclosureTextSchema = disclosureTextSchema.extend({
+  purposeOwner: z.literal(true).optional(),
+});
+
 export const configServiceSchema = z.strictObject({
   id: id.regex(
     /^[a-z0-9]+(-[a-z0-9]+)*$/,
@@ -84,10 +94,16 @@ export const configServiceSchema = z.strictObject({
    * service, or the site's operator), so the service's own name as provider
    * is a company and not an open placeholder while `detailsMissing` marks its
    * missing privacy link. Delivered configurations do not carry it.
+   *
+   * `catalog`: delivery-time marker that the catalog's facts were applied to
+   * this service (`withCatalogFacts`), so `liveConfig` follows the catalog's
+   * own-server decision over the provider text; never stored and removed
+   * before visitors get the configuration.
    */
   provider: providerSchema.pick({ name: true, privacyPolicyUrl: true }).extend({
     privacyPolicyUrls: privacyPolicyUrlsSchema(url).optional(),
     siteOperator: z.literal(true).optional(),
+    catalog: z.literal(true).optional(),
     named: z.literal(true).optional(),
   }),
   category: categorySchema,
@@ -103,7 +119,7 @@ export const configServiceSchema = z.strictObject({
    * Copied from the catalog entry.
    */
   consentInterface: consentInterfaceSchema.optional(),
-  disclosure: perLanguage(disclosureTextSchema),
+  disclosure: perLanguage(configDisclosureTextSchema),
   /**
    * What the first screen of the banner states about the services that need
    * consent. Absent means unknown, which the banner never reads as "no" and
@@ -145,6 +161,11 @@ export const configServiceSchema = z.strictObject({
 const categoryTextSchema = z.strictObject({
   label: name,
   description,
+  /**
+   * The owner wrote this description; delivery never replaces it, also where
+   * it matches one of our default descriptions.
+   */
+  descriptionOwner: z.literal(true).optional(),
 });
 
 export const languageTextsSchema = z.strictObject({
@@ -242,6 +263,13 @@ export const firstLayerSchema = withDefaults(
     showReject: z.boolean().default(true),
     /** Unequal button weight deviates from the compliant default and is reported. */
     equalWeight: z.boolean().default(true),
+    /**
+     * „Save selection“ on the settings screen is weighted like „Accept all“
+     * where on, else an outlined button like Settings. Turning it off is no deviation and is not
+     * reported. Optional in the type for configurations built by hand; the
+     * schema fills an omitted value true.
+     */
+    equalSaveWeight: z.boolean().default(true).optional(),
   }),
 );
 

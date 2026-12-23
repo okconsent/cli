@@ -1,0 +1,42 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`login waits for a browser sign-in > ends at 90 s with exit 2 sign_in_pending and keeps the request to resume 1`] = `
+{
+  "command": "login",
+  "error": {
+    "code": "sign_in_pending",
+    "details": {
+      "code": "WDJB-MJHT",
+      "expiresAt": "2026-12-21T15:57:00.000Z",
+      "next": "okconsent login",
+      "url": "https://app.test/connect?code=WDJB-MJHT",
+    },
+    "message": "Still waiting for the owner after 90 s. Send the owner this link and its confirmation code: https://app.test/connect?code=WDJB-MJHT (WDJB-MJHT). It works until 2026-12-21T15:57:00.000Z. Then run \`okconsent login\` to wait for the owner and collect the key.",
+  },
+  "ok": false,
+}
+`;
+
+exports[`login waits for a browser sign-in > reports a refusal as sign_in_refused, clears the request and asks to run login again 1`] = `
+{
+  "command": "login",
+  "error": {
+    "code": "sign_in_refused",
+    "details": null,
+    "message": "The owner refused this sign-in. You cannot continue without access. Run \`okconsent login\` again to start a new one.",
+  },
+  "ok": false,
+}
+`;
+
+exports[`login waits for a browser sign-in > reports an expired or used request as sign_in_expired, clears it and asks to run login again 1`] = `
+{
+  "command": "login",
+  "error": {
+    "code": "sign_in_expired",
+    "details": null,
+    "message": "This sign-in has expired. Run \`okconsent login\` again to start a new one.",
+  },
+  "ok": false,
+}
+`;

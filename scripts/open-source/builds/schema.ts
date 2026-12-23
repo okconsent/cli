@@ -9,6 +9,7 @@ const ENTRIES = [
   "src/consent-tools/index.ts",
   "src/config/types.ts",
   "src/config/default-texts.ts",
+  "src/config/catalog-disclosure.ts",
   "src/config/profiling.ts",
   "src/config/default-theme.ts",
   "src/config/theme-presets.ts",
@@ -22,6 +23,7 @@ const ENTRIES = [
   "src/install-order.ts",
   "src/consent-signals.ts",
   "src/hosts.ts",
+  "src/site-domain.ts",
   "src/limits.ts",
   "src/prose-tables.ts",
   "src/address-breaks.ts",
@@ -38,11 +40,14 @@ export const build: Build = async (context) => {
 export const consumer = `import { DEFAULT_TEXTS } from "@okconsent/schema/default-texts";
 import { CONSENT_TOOLS } from "@okconsent/schema/consent-tools";
 import { type SiteConfig, validateSiteConfig } from "@okconsent/schema";
+import { PLATFORMS_MISSING_FROM_THE_LIST, siteDomainFrom } from "@okconsent/schema/site-domain";
 import type { Language } from "@okconsent/schema/types";
 
 export function check(config: SiteConfig, language: Language): void {
   void DEFAULT_TEXTS[language];
   void CONSENT_TOOLS;
   void validateSiteConfig(config);
+  void siteDomainFrom("www.example.com", "example.com");
+  void PLATFORMS_MISSING_FROM_THE_LIST.has("wordpress.com");
 }
 `;

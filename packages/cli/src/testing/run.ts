@@ -36,8 +36,12 @@ export interface RunOptions {
   cwd: string;
   configDir: string;
   env?: Record<string, string | undefined>;
-  answers?: string[];
   sleeps?: number[];
+  terminal?: boolean;
+  /** Replaces the fetch the CLI uses (for slow responses in tests). */
+  fetch?: typeof fetch;
+  /** Replaces the virtual clock; sleeping advances it only when `onSleep` does. */
+  now?: () => number;
   /** Called on each fake sleep, after it was recorded, with the output so far. */
   onSleep?: (ms: number, output: { stdout: string; stderr: string }) => void;
 }
@@ -49,7 +53,7 @@ export async function runCli(
 ): Promise<RunResult> {
   let stdout = "";
   let stderr = "";
-  const answers = [...(options.answers ?? [])];
+  let virtualClock = Date.UTC(2026, 0, 1);
   const runtime: Runtime = {
     env: {
       OKCONSENT_CONFIG_DIR: options.configDir,
@@ -61,11 +65,13 @@ export async function runCli(
       ...options.env,
     },
     cwd: options.cwd,
-    fetch,
+    fetch: options.fetch ?? fetch,
     sleep: async (ms) => {
       options.sleeps?.push(ms);
+      virtualClock += ms;
       options.onSleep?.(ms, { stdout, stderr });
     },
+    now: options.now ?? (() => virtualClock),
     pollIntervalMs: 1000,
     stdout: (text) => {
       stdout += text;
@@ -73,7 +79,7 @@ export async function runCli(
     stderr: (text) => {
       stderr += text;
     },
-    prompt: async () => answers.shift(),
+    terminal: options.terminal ?? false,
   };
   const code = await run(argv, runtime);
   let json: Record<string, unknown> = {};

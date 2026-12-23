@@ -263,6 +263,82 @@ describe("validateCatalogEntry", () => {
     ]);
   });
 
+  test("accepts former disclosure texts per language and field, on the entry and its self-hosted variant, and refuses empty or unknown ones", () => {
+    const entry = validEntry();
+    entry.formerDisclosure = {
+      de: {
+        purpose: ["Früherer Zweck"],
+        dataProcessed: ["Frühere Daten"],
+      },
+      en: { dataProcessed: ["Earlier data"] },
+    };
+    expect(validateCatalogEntry(entry).ok).toBe(true);
+
+    const variant = validEntry();
+    variant.selfHosted = {
+      provider: {
+        name: "Placeholder: operator of the self-hosted Example instance (the website operator)",
+        address: "Placeholder: address of the operator",
+        country: "unknown",
+        privacyPolicyUrl: "https://example.com/placeholder-operator-privacy",
+      },
+      disclosure: structuredClone(validEntry().disclosure),
+      facts: { profiling: "no", outsideEea: "unknown" },
+      formerDisclosure: { en: { purpose: ["Earlier purpose"] } },
+    };
+    expect(validateCatalogEntry(variant).ok).toBe(true);
+
+    const empty = validEntry();
+    empty.formerDisclosure = {};
+    expect(errorsFor(empty).map((e) => e.path)).toEqual(["formerDisclosure"]);
+    const blank = validEntry();
+    blank.formerDisclosure = { de: { dataProcessed: [""] } };
+    expect(errorsFor(blank).map((e) => e.path)).toEqual([
+      "formerDisclosure.de.dataProcessed[0]",
+    ]);
+    const unknown = validEntry();
+    (unknown as { formerDisclosure?: unknown }).formerDisclosure = {
+      de: { cookies: ["Former cookie"] },
+    };
+    expect(
+      errorsFor(unknown).some((e) => e.path.startsWith("formerDisclosure.de")),
+    ).toBe(true);
+  });
+
+  // A correction that only rewords what visitors are asked about marks its
+  // earlier text as meaning the same.
+  test("accepts a former purpose, data or transfer text marked as meaning the same, and refuses the mark on a name or retention, or written otherwise", () => {
+    const marked = (text: string) => ({ text, sameMeaning: true });
+    const entry = validEntry();
+    (entry as { formerDisclosure?: unknown }).formerDisclosure = {
+      de: {
+        purpose: [marked("Früherer Zweck"), "Ganz früherer Zweck"],
+        dataProcessed: [marked("Frühere Daten")],
+        thirdCountryTransfer: [marked("Früher keine Übermittlung")],
+      },
+    };
+    expect(validateCatalogEntry(entry).ok).toBe(true);
+
+    for (const [field, former] of [
+      ["retention", marked("Früher")],
+      ["name", marked("Früher")],
+      ["purpose", { text: "Früher" }],
+      ["purpose", { text: "Früher", sameMeaning: false }],
+      ["purpose", { text: "", sameMeaning: true }],
+    ] as const) {
+      const wrong = validEntry();
+      (wrong as { formerDisclosure?: unknown }).formerDisclosure = {
+        de: { [field]: [former] },
+      };
+      expect(
+        errorsFor(wrong).some((e) =>
+          e.path.startsWith(`formerDisclosure.de.${field}[0]`),
+        ),
+        `${field}: ${JSON.stringify(former)}`,
+      ).toBe(true);
+    }
+  });
+
   test("requires both facts, each yes, no or unknown", () => {
     const entry = validEntry() as unknown as { facts: Record<string, string> };
     entry.facts.profiling = "maybe";

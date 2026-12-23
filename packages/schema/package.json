@@ -20,6 +20,7 @@
     "./load-catalog": "./src/catalog/load.ts",
     "./types": "./src/config/types.ts",
     "./default-texts": "./src/config/default-texts.ts",
+    "./catalog-disclosure": "./src/config/catalog-disclosure.ts",
     "./profiling": "./src/config/profiling.ts",
     "./default-theme": "./src/config/default-theme.ts",
     "./theme-presets": "./src/config/theme-presets.ts",
@@ -33,6 +34,7 @@
     "./install-order": "./src/install-order.ts",
     "./consent-signals": "./src/consent-signals.ts",
     "./hosts": "./src/hosts.ts",
+    "./site-domain": "./src/site-domain.ts",
     "./limits": "./src/limits.ts",
     "./prose-tables": "./src/prose-tables.ts",
     "./address-breaks": "./src/address-breaks.ts",
@@ -67,6 +69,10 @@
       "./default-texts": {
         "types": "./dist/config/default-texts.d.ts",
         "import": "./dist/config/default-texts.js"
+      },
+      "./catalog-disclosure": {
+        "types": "./dist/config/catalog-disclosure.d.ts",
+        "import": "./dist/config/catalog-disclosure.js"
       },
       "./profiling": {
         "types": "./dist/config/profiling.d.ts",
@@ -119,6 +125,10 @@
       "./hosts": {
         "types": "./dist/hosts.d.ts",
         "import": "./dist/hosts.js"
+      },
+      "./site-domain": {
+        "types": "./dist/site-domain.d.ts",
+        "import": "./dist/site-domain.js"
       },
       "./limits": {
         "types": "./dist/limits.d.ts",

@@ -850,7 +850,7 @@ describe("publish waits for the owner", () => {
     });
   });
 
-  it("shell-quotes values and omits unsafe URL overrides from the command to run again", () => {
+  it("shell-quotes values and leaves the key and --no-wait out of the command to run again", () => {
     const command = retryCommand(
       {
         positionals: [],
@@ -859,9 +859,6 @@ describe("publish waits for the owner", () => {
           "no-wait": true,
           "api-key": "secret",
           timeout: "25 s",
-          "api-url": "https://api.test/path",
-          "cdn-url": "https://user:pass@cdn.test",
-          "dashboard-url": "https://app.test/dash?x=1",
           organization: "org one",
         },
       },
@@ -869,16 +866,14 @@ describe("publish waits for the owner", () => {
       3,
     );
     expect(command).toBe(
-      "npx --yes @okconsent/cli publish --site 'site 1'\\''x' --version 3 --links-sent --json --timeout '25 s' --api-url https://api.test/path --organization 'org one'",
+      "npx --yes @okconsent/cli publish --site 'site 1'\\''x' --version 3 --links-sent --json --timeout '25 s' --organization 'org one'",
     );
     expect(command).not.toContain("--api-key");
     expect(command).not.toContain("secret");
     expect(command).not.toContain("--no-wait");
-    expect(command).not.toContain("cdn.test");
-    expect(command).not.toContain("app.test/dash");
   });
 
-  it("quotes the site in details.next and leaves unsafe URL overrides out", async () => {
+  it("quotes the site in details.next", async () => {
     const siteId = "site 1'x";
     const waits = waitingForDecision({ siteId });
     api.on("POST /sites/:siteId/publish", ownerPending(waits));
@@ -890,22 +885,14 @@ describe("publish waits for the owner", () => {
       siteId,
       "--organization",
       ORGANIZATION,
-      "--api-url",
-      api.url,
-      "--cdn-url",
-      "https://user:pass@cdn.test",
-      "--dashboard-url",
-      "https://app.test/dash?x=1",
     ]);
     expect(result.code).toBe(1);
     const next = (result.json.error as { details: { next: string } }).details
       .next;
     expect(next).toBe(
-      `npx --yes @okconsent/cli publish --site 'site 1'\\''x' --version 3 --links-sent --json --api-url ${api.url} --organization ${ORGANIZATION}`,
+      `npx --yes @okconsent/cli publish --site 'site 1'\\''x' --version 3 --links-sent --json --organization ${ORGANIZATION}`,
     );
     expect(next).not.toContain("--no-wait");
     expect(next).not.toContain("--api-key");
-    expect(next).not.toContain("cdn.test");
-    expect(next).not.toContain("app.test/dash");
   });
 });
