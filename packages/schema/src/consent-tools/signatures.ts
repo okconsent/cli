@@ -73,6 +73,22 @@ export interface ConsentToolSignature {
   /** Stable id; also the anchor of the removal guide. */
   id: string;
   name: string;
+  /** The tool's name in a language where it is not its English `name`. */
+  names?: { de: string };
+  /**
+   * The site owner decides whether the tool's messages stay, not the
+   * developer or agent who sets the site up: the scan reports
+   * `consent-tool-owner-decides` (info) instead of `consent-tool-installed`,
+   * and no install path says to remove it. Its texts fill in the company
+   * whose messages the tool shows (`provider`) and where the owner switches
+   * them off (`switchOff`).
+   */
+  ownerDecides?: {
+    /** The company whose messages the tool shows. */
+    provider: string;
+    /** Where the owner switches the messages off, in English and German. */
+    switchOff: { en: string; de: string };
+  };
   /**
    * URL patterns (`*` wildcard, whole value) for the scripts, stylesheets and
    * requests the tool loads. A pattern that starts with `*` also matches a
@@ -634,6 +650,32 @@ export const CONSENT_TOOLS: readonly ConsentToolSignature[] = [
     ],
     calls: ["Consentmo", "showPreferences"],
   }),
+  tool({
+    // Google's own consent message (Privacy & messaging): AdMob's "Sync
+    // consent across multiple apps" (https://support.google.com/admob/answer/16472823)
+    // names its host as the consent-deletion endpoint
+    // `https://fundingchoicesmessages.google.com/csd`; the cookies FCCDCF and
+    // FCNEC are at https://business.safety.google/adscookies/. AdSense or
+    // Ad Manager's tag deploys the message once the owner published one
+    // (https://developers.google.com/funding-choices/fc-api-docs). The owner
+    // chooses Google's CMP or a certified third-party CMP and switches the
+    // message off under Privacy & messaging
+    // (https://support.google.com/adsense/answer/7584263,
+    // https://support.google.com/adsense/answer/13554116); OKConsent only
+    // holds `adsbygoogle.js`, so the owner decides whether the messages stay.
+    id: "google-cmp",
+    name: "Google Privacy & messaging",
+    names: { de: "Google Datenschutz und Mitteilungen" },
+    ownerDecides: {
+      provider: "Google",
+      switchOff: {
+        en: "in AdSense or Ad Manager under Privacy & messaging",
+        de: "in AdSense oder Ad Manager unter „Datenschutz und Mitteilungen“",
+      },
+    },
+    urls: ["https://fundingchoicesmessages.google.com/*"],
+    cookies: ["FCCDCF", "FCNEC"],
+  }),
 ];
 
 /** Every global the scanner should look up, sorted. */
@@ -650,9 +692,15 @@ export function consentToolById(id: string): ConsentToolSignature | undefined {
   return CONSENT_TOOLS.find((tool) => tool.id === id);
 }
 
-/** A tool's name, or its id where no signature has it (any more). */
-export const consentToolName = (id: string): string =>
-  consentToolById(id)?.name ?? id;
+/** A tool's name in a language, or its id where no signature has it (any more). */
+export const consentToolName = (
+  id: string,
+  language: "en" | "de" = "en",
+): string => {
+  const tool = consentToolById(id);
+  if (!tool) return id;
+  return language === "de" ? (tool.names?.de ?? tool.name) : tool.name;
+};
 
 /**
  * The removal guide on the website, the page customers open, in English and

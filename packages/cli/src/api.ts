@@ -69,6 +69,62 @@ export interface Finding {
   requirements?: string[];
 }
 
+export type SiteState =
+  | "paused"
+  | "read-only"
+  | "scanning"
+  | "handed-off"
+  | "almost"
+  | "owner-needed"
+  | "ready"
+  | "attention"
+  | "done";
+
+export type SiteActor =
+  | "owner"
+  | "web-developer"
+  | "ai-agent"
+  | "okconsent"
+  | "nobody";
+
+/** `GET …/site-overview`: one point a site has open, as the API decides it. */
+export interface SiteStatusPoint {
+  kind: string;
+  subject: string | null;
+  actor: SiteActor;
+  stage: "setup" | "attention" | "can-wait";
+  missing?: string[];
+  closesWith?: string;
+}
+
+/** The one status every screen, email and the CLI shows. */
+export interface SiteStatus {
+  state: SiteState;
+  checkSaid:
+    | "checking"
+    | "recheck"
+    | "failed"
+    | "versionUnchecked"
+    | "domainUnconfirmed"
+    | null;
+  checked: "passed" | "problems" | "not-found" | null;
+  checkedAt: string | null;
+  points: SiteStatusPoint[];
+  counts: {
+    total: number;
+    byKind: Record<string, number>;
+    setup: number;
+    besidesCode: number;
+    decide: number;
+    attention: number;
+    canWait: number;
+    ownerDecisions: number;
+  };
+  actor: SiteActor;
+  handoffStand: Record<string, unknown> | null;
+  claims: { bannerShown: boolean; nothingLoadsEarly: boolean };
+}
+
 /** `GET …/scans/{scanId}/findings` */
 export interface ScanFindings {
   findings: Finding[];

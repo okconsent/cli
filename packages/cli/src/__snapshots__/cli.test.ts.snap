@@ -463,6 +463,29 @@ exports[`status > collects site, draft, approvals and the latest findings 1`] = 
     },
     "status": "live",
   },
+  "status": {
+    "actor": "nobody",
+    "checkSaid": null,
+    "checked": "passed",
+    "checkedAt": "2026-01-01T00:01:00.000Z",
+    "claims": {
+      "bannerShown": true,
+      "nothingLoadsEarly": true,
+    },
+    "counts": {
+      "attention": 0,
+      "besidesCode": 0,
+      "byKind": {},
+      "canWait": 0,
+      "decide": 0,
+      "ownerDecisions": 0,
+      "setup": 0,
+      "total": 0,
+    },
+    "handoffStand": null,
+    "points": [],
+    "state": "done",
+  },
 }
 `;
 
@@ -641,6 +664,29 @@ exports[`verify > passes with exit 0 when no fact is a problem, whatever the leg
     "message": "Scheduled scans are paused because the domain is not verified. Scans you request stay available.",
     "reason": "domain_unverified",
     "status": "paused",
+  },
+  "status": {
+    "actor": "nobody",
+    "checkSaid": null,
+    "checked": "passed",
+    "checkedAt": "2026-01-01T00:01:00.000Z",
+    "claims": {
+      "bannerShown": true,
+      "nothingLoadsEarly": true,
+    },
+    "counts": {
+      "attention": 0,
+      "besidesCode": 0,
+      "byKind": {},
+      "canWait": 0,
+      "decide": 0,
+      "ownerDecisions": 0,
+      "setup": 0,
+      "total": 0,
+    },
+    "handoffStand": null,
+    "points": [],
+    "state": "done",
   },
   "summary": {
     "legalAssessments": {

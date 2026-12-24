@@ -16,9 +16,11 @@ import { retryCommand } from "./commands/owner-wait";
 import {
   apiError,
   fakeSite,
+  fakeStatus,
   type MockApi,
   ORGANIZATION,
   serveSites,
+  serveStatus,
   startMockApi,
 } from "./testing/mock-api";
 import { API_KEY, cleanupTempDirs, makeTempDir, runCli } from "./testing/run";
@@ -185,6 +187,17 @@ function serveScan(
       result: { version: 1, findingsReport: { notes: NOTES } },
     },
   });
+  serveStatus(
+    api,
+    fakeStatus({
+      checked: findings.some(
+        (finding) =>
+          finding.kind === "technical" && finding.severity === "problem",
+      )
+        ? "problems"
+        : "passed",
+    }),
+  );
 }
 
 describe("login", () => {
@@ -559,6 +572,30 @@ describe("scan", () => {
     expect(second.json.draft).toEqual({ number: 3, created: false });
   });
 
+  it("says it created the draft without naming the proposal it came from", async () => {
+    serveScan("discovery");
+    let existing: { number: number } | null = null;
+    api.on("GET /sites/:siteId/draft", () =>
+      existing
+        ? { status: 200, body: existing }
+        : apiError(404, "not_found", "Draft not found"),
+    );
+    api.on("POST /sites/:siteId/draft", () => {
+      existing = { number: 3 };
+      return { status: 201, body: { number: 3, status: "draft", revision: 1 } };
+    });
+
+    const first = await cli(["scan", "--create-draft"]);
+    expect(first.code).toBe(0);
+    expect(first.stdout).toContain("Created draft 3.");
+    expect(first.stdout).not.toContain("from the proposal");
+
+    serveScan("discovery");
+    const second = await cli(["scan", "--create-draft"]);
+    expect(second.code).toBe(0);
+    expect(second.stdout).toContain("Draft 3 exists already; left unchanged.");
+  });
+
   it("exits 2 with the link when the draft needs an owner's approval of an uncertain item", async () => {
     serveScan("discovery");
     api.on(
@@ -685,6 +722,27 @@ describe("verify", () => {
       type: "verification",
       options: { url: "http://localhost:4101/" },
     });
+  });
+
+  it("fails on its own finding even when the API's status says the site passed on a harmless answer", async () => {
+    serveScan("verification", [
+      {
+        kind: "technical",
+        severity: "problem",
+        title: "A tracker the owner marked harmless",
+        detail: "It loads before consent; the owner holds it harmless.",
+      },
+    ]);
+    serveStatus(api, fakeStatus({ checked: "passed" }));
+    const result = await cli(["verify", "--json"]);
+    expect(result.code).toBe(1);
+    expect(result.json).toMatchObject({
+      passed: false,
+      status: { state: "done", checked: "passed" },
+      summary: { technical: { problem: 1 } },
+    });
+    const text = await cli(["verify"]);
+    expect(text.stdout).toContain("Site status: done, check passed");
   });
 
   it("fails with exit 1 and the findings when there is a problem", async () => {
@@ -861,6 +919,39 @@ describe("status", () => {
       (request) => request.path === "/approvals",
     );
     expect(approvals?.query).toEqual({ siteId: "site_1", status: "pending" });
+  });
+
+  it("carries the API's one status and counts in JSON and prints them as lines", async () => {
+    const status = fakeStatus({
+      state: "attention",
+      actor: "owner",
+      counts: {
+        ...fakeStatus().counts,
+        total: 1,
+        attention: 1,
+      },
+      points: [
+        {
+          kind: "approval",
+          subject: "apr_1",
+          actor: "owner",
+          stage: "attention",
+        },
+      ],
+    });
+    serveStatus(api, status);
+    serveEmptySite();
+
+    const result = await cli(["status", "--json"]);
+    expect(result.code).toBe(0);
+    expect(result.json.status).toEqual(status);
+    const text = await cli(["status"]);
+    expect(text.stdout).toContain(
+      "Site status: attention, check passed; next: owner",
+    );
+    expect(text.stdout).toContain(
+      "Open points: 1 (1 need attention, 0 can wait, 0 in setup, 0 to settle, 0 owner decisions)",
+    );
   });
 
   it("names the version that is live, and a later one that failed as the latest publication", async () => {

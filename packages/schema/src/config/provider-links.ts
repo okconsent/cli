@@ -103,11 +103,13 @@ export function applyProviderChange(
   },
 ): boolean {
   const profiling = service.facts?.profiling ?? "unknown";
+  const furtherPartners = service.facts?.furtherPartners;
   const same = sameProvider(service, next);
   if (same) {
     service.facts = {
       profiling,
       outsideEea: change.outsideEea ?? service.facts?.outsideEea ?? "unknown",
+      ...(furtherPartners !== undefined && { furtherPartners }),
     };
     if (change.named === true) service.provider.named = true;
     if (change.privacyPolicyUrl) {

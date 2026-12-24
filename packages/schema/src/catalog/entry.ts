@@ -167,9 +167,10 @@ export const formerDisclosureSchema = z
 export const factSchema = z.enum(["yes", "no", "unknown"]);
 
 /**
- * The two facts of a service that the first screen of the banner names besides
+ * The facts of a service that the first screen of the banner states besides
  * its purpose and provider (DSK Rn. 53 and 119): whether individual profiles
- * are built or ads personalised, and whether data is processed outside the EEA.
+ * are built or ads personalised, whether data is processed outside the EEA,
+ * and whether the service passes data on to further advertising partners.
  * `yes` and `no` only where the provider's own documentation states it;
  * anything operator-dependent, self-hosted or not stated is `unknown`.
  */
@@ -178,6 +179,14 @@ export const factsSchema = z.strictObject({
   profiling: factSchema,
   /** Data goes to, or is processed in, countries outside the EEA. */
   outsideEea: factSchema,
+  /**
+   * The service passes data on to further advertising partners (ad networks
+   * that auction or serve ads), beyond the company named as its provider: the
+   * first screen's recipients sentence then adds „und weitere Werbepartner“ /
+   * "and further advertising partners". Absent counts as `unknown`, which
+   * adds nothing to the sentence.
+   */
+  furtherPartners: factSchema.optional(),
 });
 
 /**

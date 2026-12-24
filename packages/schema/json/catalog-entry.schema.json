@@ -764,6 +764,10 @@
         "outsideEea": {
           "type": "string",
           "enum": ["yes", "no", "unknown"]
+        },
+        "furtherPartners": {
+          "type": "string",
+          "enum": ["yes", "no", "unknown"]
         }
       },
       "required": ["profiling", "outsideEea"],
@@ -1151,6 +1155,10 @@
               "enum": ["yes", "no", "unknown"]
             },
             "outsideEea": {
+              "type": "string",
+              "enum": ["yes", "no", "unknown"]
+            },
+            "furtherPartners": {
               "type": "string",
               "enum": ["yes", "no", "unknown"]
             }

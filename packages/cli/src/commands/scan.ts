@@ -121,7 +121,7 @@ export async function scan(runtime: Runtime, args: Args): Promise<Outcome> {
   if (draft) {
     lines.push(
       draft.created
-        ? `Created draft ${draft.number} from the proposal.`
+        ? `Created draft ${draft.number}.`
         : `Draft ${draft.number} exists already; left unchanged.`,
     );
   }

@@ -1,6 +1,6 @@
 import { createServer, type IncomingMessage } from "node:http";
 import type { AddressInfo } from "node:net";
-import type { Site } from "../api";
+import type { Site, SiteStatus } from "../api";
 
 export const ORGANIZATION = "org_1";
 const BASE = `/v1/organizations/${ORGANIZATION}`;
@@ -165,6 +165,47 @@ export const fakeSite = (overrides: Partial<FakeSite> = {}): FakeSite => ({
   ...overrides,
 });
 
+/** A site status as the API's `site-overview` answer carries it. */
+export const fakeStatus = (
+  overrides: Partial<SiteStatus> = {},
+): SiteStatus => ({
+  state: "done",
+  checkSaid: null,
+  checked: "passed",
+  checkedAt: "2026-01-01T00:01:00.000Z",
+  points: [],
+  counts: {
+    total: 0,
+    byKind: {},
+    setup: 0,
+    besidesCode: 0,
+    decide: 0,
+    attention: 0,
+    canWait: 0,
+    ownerDecisions: 0,
+  },
+  actor: "nobody",
+  handoffStand: null,
+  claims: { bannerShown: true, nothingLoadsEarly: true },
+  ...overrides,
+});
+
+/** The site status endpoint, for the status a command should read. */
+export function serveStatus(
+  api: MockApi,
+  status: SiteStatus = fakeStatus(),
+  site: FakeSite = fakeSite(),
+): void {
+  api.on("GET /site-overview", (request) => ({
+    status: 200,
+    body: {
+      sites: [
+        { site: { ...site, id: request.query.siteId ?? site.id }, status },
+      ],
+    },
+  }));
+}
+
 /** Organization and sites endpoints backed by memory: list, create, get. */
 export function serveSites(api: MockApi, sites: FakeSite[] = []): FakeSite[] {
   api.on("GET /v1/api-key", {
@@ -196,6 +237,17 @@ export function serveSites(api: MockApi, sites: FakeSite[] = []): FakeSite[] {
     return site
       ? { status: 200, body: site }
       : apiError(404, "not_found", "Site not found");
+  });
+  api.on("GET /site-overview", (request) => {
+    const site = sites.find(
+      (candidate) => candidate.id === request.query.siteId,
+    );
+    return {
+      status: 200,
+      body: {
+        sites: site ? [{ site, status: fakeStatus() }] : [],
+      },
+    };
   });
   api.on("GET /sites/:siteId/install", (request) => {
     const site = sites.find(

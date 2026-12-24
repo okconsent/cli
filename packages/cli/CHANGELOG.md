@@ -1,5 +1,15 @@
 # @okconsent/cli
 
+## 0.4.1
+
+- `status` and `verify` now carry the API's one site status as `status` in
+  their JSON (state, actor, open points and counts, and the newest finished
+  check's outcome) and print its state and counts as lines; `summary` and
+  `passed` stay. `verify` still fails on a technical problem in its own run's
+  findings.
+- `scan --create-draft` now prints "Created draft N." instead of
+  "Created draft N from the proposal."
+
 ## 0.4.0
 
 - `login` now signs an AI agent in through the browser. Without `--api-key`

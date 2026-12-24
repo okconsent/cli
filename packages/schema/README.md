@@ -18,7 +18,10 @@ Zod 4 schemas, types and JSON Schemas for the two data contracts:
 - **Consent-tool signatures**: `src/consent-tools/`, subpath
   `@okconsent/schema/consent-tools`. Public data (script hosts, globals,
   cookie names, WordPress plugin slugs, npm packages) for recognising the other
-  consent tools, shared by the scanner and the CLI; no dependencies. How they
+  consent tools, shared by the scanner and the CLI; no dependencies. An entry
+  may name a tool in another language (`names`, with `consentToolName(id,
+  language)`) and mark it as one whose messages the site owner decides on
+  (`ownerDecides`, with the provider and where it is switched off). How they
   are used:
   [Removing another cookie banner](https://okconsent.com/docs/remove-existing-consent-tool/).
 

@@ -5,6 +5,7 @@ import {
   type ConsentToolControlAction,
   type ConsentToolSignalType,
   consentToolById,
+  consentToolName,
   consentToolSignals,
   TCF_APIS,
 } from "./index";
@@ -43,6 +44,7 @@ const RECOGNISED_TOOLS = [
   "termly",
   "pandectes",
   "consentmo",
+  "google-cmp",
 ];
 
 /** Examples from each vendor's public documentation, by what they are. */
@@ -192,6 +194,12 @@ const SAMPLES: Record<
     "storage-key": ["csmConsentIdentifier"],
     package: ["@consentmo/consentmo-hydrogen"],
   },
+  "google-cmp": {
+    url: [
+      "https://fundingchoicesmessages.google.com/i/pub-1234567890123456?ers=2",
+    ],
+    cookie: ["FCCDCF", "FCNEC"],
+  },
 };
 
 const GROUP_TYPES: Record<string, ConsentToolSignalType> = {
@@ -219,6 +227,30 @@ describe("consent tool signatures", () => {
         (group) => (tool[group as keyof typeof tool] as string[]).length > 0,
       );
       expect(signalGroups.length, tool.id).toBeGreaterThan(1);
+    }
+  });
+
+  it("names a tool in the requested language, falling back to its English name", () => {
+    expect(consentToolName("google-cmp")).toBe("Google Privacy & messaging");
+    expect(consentToolName("google-cmp", "en")).toBe(
+      "Google Privacy & messaging",
+    );
+    expect(consentToolName("google-cmp", "de")).toBe(
+      "Google Datenschutz und Mitteilungen",
+    );
+    expect(consentToolName("cookiebot", "de")).toBe("Cookiebot");
+    expect(consentToolName("unknown-tool")).toBe("unknown-tool");
+  });
+
+  it("gives every tool whose owner decides the facts its texts need", () => {
+    expect(consentToolById("google-cmp")?.ownerDecides).toMatchObject({
+      provider: "Google",
+    });
+    for (const tool of CONSENT_TOOLS) {
+      if (!tool.ownerDecides) continue;
+      expect(tool.ownerDecides.provider.trim(), tool.id).not.toBe("");
+      expect(tool.ownerDecides.switchOff.en.trim(), tool.id).not.toBe("");
+      expect(tool.ownerDecides.switchOff.de.trim(), tool.id).not.toBe("");
     }
   });
 
@@ -266,6 +298,13 @@ describe("consent tool signatures", () => {
         "https://cdn.shopify.com/extensions/0199/judgeme-1/assets/loader.js",
       ),
     ).toEqual([]);
+    // Google's own consent message is a consent tool, not AdSense.
+    expect(
+      consentToolSignals(
+        "url",
+        "https://fundingchoicesmessages.google.com/i/pub-1234567890123456?ers=2",
+      ).map((signal) => signal.tool),
+    ).toEqual(["google-cmp"]);
   });
 
   it("matches protocol-relative URLs and ignores fragments", () => {

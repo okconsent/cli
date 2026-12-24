@@ -625,6 +625,35 @@ describe("validateSiteConfig", () => {
     expect(errors.map((e) => e.path)).toEqual(["services[0].facts.profiling"]);
   });
 
+  test("accepts whether a service passes data to further advertising partners, leaves it out when absent, and refuses another value", () => {
+    for (const value of ["yes", "no", "unknown"] as const) {
+      const result = validateSiteConfig(
+        mutate((c) => {
+          c.services[0].facts = {
+            profiling: "unknown",
+            outsideEea: "no",
+            furtherPartners: value,
+          };
+        }),
+      );
+      expect(result.ok && result.value.services[0]?.facts.furtherPartners).toBe(
+        value,
+      );
+    }
+    const errors = errorsFor(
+      mutate((c) => {
+        c.services[0].facts = {
+          profiling: "unknown",
+          outsideEea: "no",
+          furtherPartners: "sometimes",
+        };
+      }),
+    );
+    expect(errors.map((e) => e.path)).toEqual([
+      "services[0].facts.furtherPartners",
+    ]);
+  });
+
   test("keeps a provider's pages in other languages, and refuses one that is no web address", () => {
     const pages = { de: "https://example.com/datenschutz" };
     const result = validateSiteConfig(

@@ -8,6 +8,7 @@ import {
   connect,
   fetchFindings,
   fetchResult,
+  fetchSiteStatus,
   findingLines,
   getSite,
   notesLine,
@@ -16,6 +17,7 @@ import {
   scanningLines,
   secondsOption,
   sitePath,
+  statusLines,
   summarize,
   summaryLine,
   text,
@@ -26,7 +28,8 @@ import {
 /**
  * Runs the verification scan against a page of the site and reports it. It
  * passes (exit 0) when no finding is a problem; otherwise it exits 1 with the
- * findings, so an agent can fix the install and run it again.
+ * findings, so an agent can fix the install and run it again. The API's site
+ * status is carried beside them as `status`.
  */
 export async function verify(runtime: Runtime, args: Args): Promise<Outcome> {
   const { client, credentials } = await connect(runtime, args);
@@ -66,11 +69,16 @@ export async function verify(runtime: Runtime, args: Args): Promise<Outcome> {
   const notes = reportNotes(result);
 
   // Only observed facts decide; legal assessments are opinions and never fail a run.
+  // The API's site status is carried as the added `status` field, not what
+  // decides this run: the run's own findings do.
   const summary = summarize(findings);
-  const passed = summary.technical.problem === 0;
   // The service's own verification just ran: say whether it found the site's
   // script on the domain, which is what lets the scheduled scans run.
-  const site = await getSite(client, siteId);
+  const [site, siteStatus] = await Promise.all([
+    getSite(client, siteId),
+    fetchSiteStatus(client, siteId),
+  ]);
+  const passed = summary.technical.problem === 0;
   // Trackers no service accounts for whose identifying cookie's value was
   // carried to another company (the ones that fail it), each with the command
   // that blocks it. A suspected one is a warning in the findings and stays in
@@ -95,6 +103,7 @@ export async function verify(runtime: Runtime, args: Args): Promise<Outcome> {
     data: {
       url,
       passed,
+      status: siteStatus,
       scan: finished,
       findings,
       ...unheldData(unheld),
@@ -110,6 +119,7 @@ export async function verify(runtime: Runtime, args: Args): Promise<Outcome> {
     },
     text: [
       `Verification of ${url} ${passed ? "passed" : "failed"}: ${summaryLine(findings)}.`,
+      ...statusLines(siteStatus),
       ...scanningLines(site),
       ...findingLines(findings, notes, unheld),
       ...trackers.map(

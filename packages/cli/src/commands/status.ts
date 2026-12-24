@@ -6,6 +6,7 @@ import {
   bundleSummary,
   connect,
   fetchFindings,
+  fetchSiteStatus,
   findingLines,
   footerLinkLines,
   getSite,
@@ -13,6 +14,7 @@ import {
   resolveSiteId,
   scanningLines,
   sitePath,
+  statusLines,
   summarize,
   summaryLine,
   unheldData,
@@ -24,6 +26,7 @@ export async function status(runtime: Runtime, args: Args): Promise<Outcome> {
   const siteId = await resolveSiteId(runtime, args, credentials);
 
   const site = await getSite(client, siteId);
+  const siteStatus = await fetchSiteStatus(client, siteId);
   const draft = await client.getOptional<ConfigVersion>(
     `${sitePath(siteId)}/draft`,
   );
@@ -75,6 +78,7 @@ export async function status(runtime: Runtime, args: Args): Promise<Outcome> {
 
   const lines = [
     `${site.name} (${site.id}): ${shown(site.status)}, domains ${site.domains.join(", ")}`,
+    ...statusLines(siteStatus),
     ...(paused
       ? [
           "Paused after a downgrade: its script is no longer served. Remove its code from its pages; an upgrade turns it back on.",
@@ -112,6 +116,7 @@ export async function status(runtime: Runtime, args: Args): Promise<Outcome> {
         }),
         ...(site.scheduledScans && { scheduledScans: site.scheduledScans }),
       },
+      status: siteStatus,
       scriptUrl: url,
       draft: draft ? { number: draft.number, revision: draft.revision } : null,
       bundle: bundle ? bundleSummary(bundle) : null,

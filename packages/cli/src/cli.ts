@@ -95,7 +95,7 @@ const COMMANDS: Record<string, Command> = {
     run: service,
   },
   status: {
-    summary: "Site, published version, open approvals, latest findings",
+    summary: "Site, published version, approvals, findings, and its one status",
     usage: "status",
     options: SITE,
     positionals: false,

@@ -11,6 +11,7 @@ import {
   type Scan,
   type ScanFindings,
   type Site,
+  type SiteStatus,
 } from "../api";
 import { PRODUCT } from "../defaults";
 import { findProjectLink } from "../project";
@@ -96,6 +97,27 @@ export async function resolveSiteId(
 
 export const getSite = (client: ApiClient, siteId: string) =>
   client.get<Site>(`/sites/${encodeURIComponent(siteId)}`);
+
+/** The site's one status and counts, as the API's `site-overview` answer has them. */
+export async function fetchSiteStatus(
+  client: ApiClient,
+  siteId: string,
+): Promise<SiteStatus | null> {
+  const { sites } = await client.get<{
+    sites: { site: Site; status: SiteStatus | null }[];
+  }>("/site-overview", { siteId });
+  return sites.find((row) => row.site.id === siteId)?.status ?? null;
+}
+
+/** The API's status and counts as lines of text; nothing when it has no status. */
+export function statusLines(status: SiteStatus | null): string[] {
+  if (!status) return [];
+  const next = status.actor === "nobody" ? "no one" : status.actor;
+  return [
+    `Site status: ${status.state}${status.checked ? `, check ${status.checked}` : ""}${status.checkSaid ? `, ${status.checkSaid}` : ""}; next: ${next}`,
+    `Open points: ${status.counts.total} (${status.counts.attention} need attention, ${status.counts.canWait} can wait, ${status.counts.setup} in setup, ${status.counts.decide} to settle, ${status.counts.ownerDecisions} owner decisions)`,
+  ];
+}
 
 /**
  * What a site says about its domain verification and scheduled scans, as lines

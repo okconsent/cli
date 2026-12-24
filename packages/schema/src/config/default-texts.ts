@@ -29,7 +29,7 @@ export const DEFAULT_TEXTS: Record<Language, DefaultLanguageTexts> = {
     title: "Wir respektieren Ihre Privatsphäre",
     acceptAll: "Alle akzeptieren",
     rejectAll: "Alle ablehnen",
-    settings: "Einstellungen",
+    settings: "Cookie-Einstellungen",
     save: "Auswahl speichern",
     close: "Schließen",
     categories: {

@@ -66,7 +66,7 @@ npx --yes @okconsent/cli verify --url https://example.com/
 | `scan` | Scans the site, names other cookie banners it finds and proposes a configuration; `--create-draft` saves it as the draft when the site has none, and leaves an existing draft unchanged |
 | `verify` | Checks a page of the site and fails on a technical problem, such as a tracker that runs before consent |
 | `service add --tracker <id>` | Adds a tracker that `verify` found as a service of the site's own, blocked until consent |
-| `status` | Shows the site, its published version, open approvals and the latest results |
+| `status` | Shows the site, its published version, open approvals, the latest results and its one status |
 | `publish` | Publishes the draft and waits until it is live |
 | `api <METHOD> <path>` | Sends one request to OKConsent's API with your access and prints the answer, for anything the other commands do not cover: `api GET /v1/api-key` |
 | `legal [type]` | Lists the legal texts, or exports a published one: `legal privacy-policy --lang en --out privacy.md` |
